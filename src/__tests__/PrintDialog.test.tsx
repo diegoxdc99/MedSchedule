@@ -19,11 +19,16 @@ vi.mock('react-i18next', () => ({
 }))
 
 describe('PrintDialog', () => {
-    it('should not render when closed', () => {
-        render(
-            <PrintDialog open={false} onClose={vi.fn()} onExport={vi.fn()} />
-        )
-        expect(screen.queryByText('PDF Export Options')).not.toBeInTheDocument()
+    it('should open and close with its prop', () => {
+        const props = { onClose: vi.fn(), onExport: vi.fn() }
+        const { rerender } = render(<PrintDialog open={false} {...props} />)
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+        rerender(<PrintDialog open={true} {...props} />)
+        expect(screen.getByRole('dialog', { name: 'PDF Export Options' })).toBeInTheDocument()
+
+        rerender(<PrintDialog open={false} {...props} />)
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('should render when open', () => {
@@ -63,15 +68,10 @@ describe('PrintDialog', () => {
         expect(onExport).toHaveBeenCalledWith(2)
     })
 
-    it('should focus the export button and close with Escape', () => {
+    it('should tell when the browser closes it, as with Escape', () => {
         const onClose = vi.fn()
         render(<PrintDialog open={true} onClose={onClose} onExport={vi.fn()} />)
-        expect(screen.getByRole('dialog', { name: 'PDF Export Options' })).toBeInTheDocument()
-        expect(screen.getByTestId('pdf-export')).toHaveFocus()
-
-        fireEvent.keyDown(document, { key: 'a' })
-        expect(onClose).not.toHaveBeenCalled()
-        fireEvent.keyDown(document, { key: 'Escape' })
+        screen.getByRole<HTMLDialogElement>('dialog').close()
         expect(onClose).toHaveBeenCalledTimes(1)
     })
 
@@ -80,7 +80,7 @@ describe('PrintDialog', () => {
         render(
             <PrintDialog open={true} onClose={onClose} onExport={vi.fn()} />
         )
-        fireEvent.click(screen.getByTestId('print-dialog-overlay'))
+        fireEvent.click(screen.getByTestId('print-dialog'))
         expect(onClose).toHaveBeenCalled()
     })
 
@@ -89,7 +89,7 @@ describe('PrintDialog', () => {
         render(
             <PrintDialog open={true} onClose={onClose} onExport={vi.fn()} />
         )
-        fireEvent.click(screen.getByTestId('print-dialog'))
+        fireEvent.click(screen.getByText('PDF Export Options'))
         expect(onClose).not.toHaveBeenCalled()
     })
 })

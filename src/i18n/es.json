@@ -69,7 +69,10 @@
         "notMarked": "Sin marcar",
         "pdfError": "No se pudo crear el PDF: {{reason}}",
         "nextDoseToday": "Próxima dosis, hoy",
-        "nextDoseTomorrow": "Próxima dosis, mañana"
+        "nextDoseTomorrow": "Próxima dosis, mañana",
+        "markTakenOf": "Marcar {{name}} como tomada",
+        "marked": "Marcada {{time}} {{name}}.",
+        "undo": "Deshacer"
     },
     "calendar": {
         "medication": "Medicamento: {{name}}",

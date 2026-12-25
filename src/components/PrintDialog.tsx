@@ -11,37 +11,26 @@ interface PrintDialogProps {
 export default function PrintDialog({ open, onClose, onExport }: PrintDialogProps) {
     const { t } = useTranslation()
     const [columns, setColumns] = useState<1 | 2>(1)
-    const exportRef = useRef<HTMLButtonElement>(null)
+    const dialogRef = useRef<HTMLDialogElement>(null)
 
+    // The native modal keeps the focus inside, closes with Escape and gives the focus back
     useEffect(() => {
-        if (open) exportRef.current?.focus()
+        const dialog = dialogRef.current
+        if (open && !dialog?.open) dialog?.showModal()
+        if (!open && dialog?.open) dialog.close()
     }, [open])
 
-    useEffect(() => {
-        if (!open) return
-        const closeOnEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose()
-        }
-        document.addEventListener('keydown', closeOnEscape)
-        return () => document.removeEventListener('keydown', closeOnEscape)
-    }, [open, onClose])
-
-    if (!open) return null
-
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1820]/60 p-4"
-            onClick={onClose}
-            data-testid="print-dialog-overlay"
+        <dialog
+            ref={dialogRef}
+            aria-labelledby="print-dialog-title"
+            className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg bg-surface text-ink backdrop:bg-[#0c1820]/60"
+            onClose={onClose}
+            // The content covers the dialog, so only the backdrop hits the element itself
+            onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+            data-testid="print-dialog"
         >
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="print-dialog-title"
-                className="w-full max-w-sm rounded-lg bg-surface p-6"
-                onClick={(e) => e.stopPropagation()}
-                data-testid="print-dialog"
-            >
+            <div className="p-6">
                 <h3 id="print-dialog-title" className="mb-4 text-xl font-bold">{t('pdf.dialogTitle')}</h3>
 
                 <p className="mb-1 text-sm font-semibold">{t('pdf.layoutLabel')}</p>
@@ -58,7 +47,6 @@ export default function PrintDialog({ open, onClose, onExport }: PrintDialogProp
                         {t('pdf.cancel')}
                     </button>
                     <button
-                        ref={exportRef}
                         type="button"
                         onClick={() => onExport(columns)}
                         className="btn btn-primary"
@@ -68,6 +56,6 @@ export default function PrintDialog({ open, onClose, onExport }: PrintDialogProp
                     </button>
                 </div>
             </div>
-        </div>
+        </dialog>
     )
 }

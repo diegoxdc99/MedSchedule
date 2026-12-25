@@ -69,7 +69,10 @@
         "notMarked": "Not marked",
         "pdfError": "The PDF could not be created: {{reason}}",
         "nextDoseToday": "Next dose today",
-        "nextDoseTomorrow": "Next dose tomorrow"
+        "nextDoseTomorrow": "Next dose tomorrow",
+        "markTakenOf": "Mark {{name}} as taken",
+        "marked": "Marked {{time}} {{name}}.",
+        "undo": "Undo"
     },
     "calendar": {
         "medication": "Medication: {{name}}",

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
@@ -63,6 +64,26 @@ export default function ConfigPanel() {
         'aria-describedby': errors[field] ? errorId(field) : undefined,
     })
 
+    const openButtonRef = useRef<HTMLButtonElement>(null)
+
+    const focusName = () => document.getElementById(fieldId('medicationName'))?.focus()
+
+    const unfold = () => {
+        flushSync(() => setIsOpen(true))
+        focusName()
+    }
+
+    // The pressed button can disappear, so move the focus instead of losing it
+    const fold = (leave: () => void) => {
+        flushSync(() => {
+            leave()
+            setIsOpen(false)
+        })
+        // On wide screens this button is hidden and cannot get the focus
+        openButtonRef.current?.focus()
+        if (document.activeElement === document.body) focusName()
+    }
+
     const handleSubmit = () => {
         if (invalidFields.length > 0) {
             setShowFormErrors(true)
@@ -75,13 +96,11 @@ export default function ConfigPanel() {
 
         const isRepeated = !editing && hasMedicationNamed(medications, medicationName)
         if (isRepeated && !window.confirm(t('config.repeatedConfirm', { name: medicationName.trim() }))) return
-        saveMedication()
-        setIsOpen(false)
+        fold(saveMedication)
     }
 
     const handleCancel = () => {
-        if (editing) cancelEdit()
-        setIsOpen(false)
+        fold(() => { if (editing) cancelEdit() })
     }
 
     let submitLabel = t('config.generateSchedule')
@@ -93,15 +112,16 @@ export default function ConfigPanel() {
     const isFolded = medications.length > 0 && !editing && !isOpen
 
     useEffect(() => {
-        if (editingId) document.getElementById(fieldId('medicationName'))?.focus()
+        if (editingId) focusName()
     }, [editingId])
 
     return (
         <section className="self-start rounded-lg border border-line bg-surface no-print lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
             {isFolded && (
                 <button
+                    ref={openButtonRef}
                     type="button"
-                    onClick={() => setIsOpen(true)}
+                    onClick={unfold}
                     className="flex min-h-12 w-full items-center justify-center gap-2 font-semibold text-primary lg:hidden"
                     data-testid="open-form"
                 >

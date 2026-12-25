@@ -152,6 +152,19 @@
 }
 
 @media print {
+  /* Browsers leave backgrounds out, so light text would not be readable */
+  .dark {
+    --page: #ffffff;
+    --surface: #ffffff;
+    --sunken: #ffffff;
+    --line: #b8c7d1;
+    --control-line: #526777;
+    --ink: #102a3b;
+    --muted: #526777;
+    --taken: #1b7a4b;
+    --missed: #9a4a06;
+  }
+
   .no-print {
     display: none !important;
   }

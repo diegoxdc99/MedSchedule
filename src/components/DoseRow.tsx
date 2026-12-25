@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type Dose } from '../utils/doseCalculator'
 import { formatTime } from '../utils/dateFormat'
+import { getDoseCheckboxId } from '../utils/doseCheckboxId'
 import { useScheduleStore } from '../store/useScheduleStore'
 
 interface DoseRowProps {
@@ -30,6 +31,7 @@ function DoseRow({ dose, medicationId, medicationName, totalDoses, isMissed, col
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 sm:gap-4">
                 <input
                     type="checkbox"
+                    id={getDoseCheckboxId(medicationId, dose.id)}
                     checked={dose.taken}
                     onChange={() => toggleDoseTaken(medicationId, dose.id)}
                     className="size-5 shrink-0"

@@ -59,10 +59,18 @@ describe('ConfigPanel', () => {
         expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()
         submit()
 
-        fireEvent.click(screen.getByTestId('open-form'))
+        const open = () => fireEvent.click(screen.getByTestId('open-form'))
+        open()
         expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Medication')).toHaveFocus()
+
         fireEvent.click(screen.getByTestId('cancel-edit'))
-        expect(screen.getByTestId('open-form')).toBeInTheDocument()
+        expect(screen.getByTestId('open-form')).toHaveFocus()
+
+        open()
+        change('medication-name', 'Ibuprofen')
+        submit()
+        expect(screen.getByTestId('open-form')).toHaveFocus()
 
         act(() => store().editMedication('med-1'))
         expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()

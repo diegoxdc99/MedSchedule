@@ -1,11 +1,11 @@
-import { forwardRef, useRef, useState, useLayoutEffect } from 'react'
+import { forwardRef, memo, useRef, useState, useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { format } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 import { type TimelineEntry } from '../utils/medications'
 import { formatTime } from '../utils/dateFormat'
 
-interface Prescription {
+export interface Prescription {
     id: string
     name: string
     details: string
@@ -68,7 +68,8 @@ const AppIcon = () => (
     </svg>
 )
 
-export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
+// It has one row per dose, so it must not render again when only the current time changes
+export const PrintTemplate = memo(forwardRef<HTMLDivElement, PrintTemplateProps>(
     ({ patientName, prescriptions, timeline, layout, use24h, rowsPerPage }, ref) => {
         const { t, i18n } = useTranslation()
         const isEs = i18n.language.startsWith('es')
@@ -293,4 +294,4 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
             </div>
         )
     }
-)
+))

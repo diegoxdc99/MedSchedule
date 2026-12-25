@@ -103,16 +103,21 @@ export function groupByDay(timeline: TimelineEntry[]): TimelineDay[] {
     return days
 }
 
-// A dose can still be taken a while after its time
+// A dose can be taken a while before or after its time
 const GRACE_MS = 60 * 60 * 1000
 
 export function isMissed(dose: Dose, now: Date): boolean {
     return !dose.taken && dose.dateTime.getTime() < now.getTime() - GRACE_MS
 }
 
-export function getNextDose(timeline: TimelineEntry[], now: Date): { next?: TimelineEntry; missedCount: number } {
+/** Whether it is about time to take the dose. */
+export function isDue(dose: Dose, now: Date): boolean {
+    return Math.abs(dose.dateTime.getTime() - now.getTime()) <= GRACE_MS
+}
+
+export function getNextDose(timeline: TimelineEntry[], now: Date): { next?: TimelineEntry; missed: TimelineEntry[] } {
     return {
         next: timeline.find(({ dose }) => !dose.taken && !isMissed(dose, now)),
-        missedCount: timeline.filter(({ dose }) => isMissed(dose, now)).length,
+        missed: timeline.filter(({ dose }) => isMissed(dose, now)),
     }
 }

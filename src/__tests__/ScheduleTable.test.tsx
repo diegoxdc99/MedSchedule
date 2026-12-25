@@ -121,7 +121,7 @@ describe('ScheduleTable', () => {
         click('pdf-columns-2')
         click('pdf-export')
 
-        expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
         await vi.waitFor(() => expect(mockExportPdf).toHaveBeenCalledWith(expect.any(HTMLElement), fileName))
     })
 
@@ -129,7 +129,7 @@ describe('ScheduleTable', () => {
         render(<ScheduleTable />)
         click('print-pdf-btn')
         click('pdf-cancel')
-        expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
         expect(mockExportPdf).not.toHaveBeenCalled()
     })
 

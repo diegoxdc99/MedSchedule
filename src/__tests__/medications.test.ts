@@ -58,8 +58,8 @@ describe('medications', () => {
     describe('next dose', () => {
         const [medication] = buildMedications({ name: 'A' })
         const nextAt = (hours: number, minutes: number, source = medication) => {
-            const { next, missedCount } = getNextDose(getTimeline([source]), new Date(2024, 0, 15, hours, minutes))
-            return [next?.dose.id, missedCount]
+            const { next, missed } = getNextDose(getTimeline([source]), new Date(2024, 0, 15, hours, minutes))
+            return [next?.dose.id, missed.length]
         }
 
         it.each([

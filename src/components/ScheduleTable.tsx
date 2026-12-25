@@ -54,11 +54,14 @@ export const ScheduleTable = () => {
         if (window.confirm(t('schedule.clearConfirm'))) clearSchedule()
     }
 
-    const prescriptions = medications.map(({ id, name, intervalHours }) => ({
-        id,
-        name,
-        details: t('schedule.everyHours', { count: intervalHours }),
-    }))
+    const prescriptions = useMemo(
+        () => medications.map(({ id, name, intervalHours }) => ({
+            id,
+            name,
+            details: t('schedule.everyHours', { count: intervalHours }),
+        })),
+        [medications, t]
+    )
 
     return (
         <section className="relative min-w-0 self-start rounded-lg border border-line bg-surface">
