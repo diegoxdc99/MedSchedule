@@ -1,6 +1,7 @@
 import { createJSONStorage } from 'zustand/middleware'
 import { type Dose, type DurationType, type ScheduleInput } from '../utils/doseCalculator'
 import { type Medication } from '../utils/medications'
+import { toDateValue, toTimeValue } from '../utils/dateFormat'
 
 export const SCHEDULE_STORAGE_KEY = 'medschedule-schedule'
 export const SCHEDULE_STORAGE_VERSION = 2
@@ -74,17 +75,40 @@ function parseMedications(value: unknown): Medication[] {
 }
 
 /**
- * Convert data saved by older versions. Version 1 had a single medication, described by the form.
+ * Rebuild the settings that produce some doses. The most common gap between doses is their
+ * interval, because removing a dose or adding one by hand only changes a few gaps.
+ */
+function inferScheduleInput(doses: Dose[], fallbackInterval: number): ScheduleInput {
+    const counts = new Map<number, number>()
+    doses.slice(1).forEach(({ dateTime }, index) => {
+        const hours = (dateTime.getTime() - doses[index].dateTime.getTime()) / (60 * 60 * 1000)
+        if (hours > 0) counts.set(hours, (counts.get(hours) ?? 0) + 1)
+    })
+    const [mostCommon] = [...counts].sort((a, b) => b[1] - a[1])
+
+    return {
+        startDate: toDateValue(doses[0].dateTime),
+        startTime: toTimeValue(doses[0].dateTime),
+        intervalHours: mostCommon?.[0] ?? fallbackInterval,
+        durationType: 'quantity',
+        durationValue: doses.length,
+    }
+}
+
+/**
+ * Convert data saved by older versions. Version 1 had a single list of doses, and its form could
+ * have changed after generating them, so the settings come from the doses.
  */
 export function migratePersistedSchedule(value: unknown, version: number): unknown {
     if (version !== 1 || !isObject(value)) return value
 
-    const { doses, ...form } = value as Unknown<ScheduleInput> & Record<'medicationName' | 'doses', unknown>
-    if (!Array.isArray(doses) || doses.length === 0) return form
+    const { doses: storedDoses, ...form } = value as Unknown<ScheduleInput> & Record<'medicationName' | 'doses', unknown>
+    const doses = parseDoses(storedDoses)
+    if (doses.length === 0) return form
 
-    const input = { intervalHours: 8, durationType: 'quantity', durationValue: doses.length, startDate: '', startTime: '' }
+    const input = inferScheduleInput(doses, isPositive(form.intervalHours) ? form.intervalHours : 8)
     const name = isString(form.medicationName) ? form.medicationName.trim() : ''
-    const medication = { ...input, ...parseScheduleInput(form), id: 'med-1', name: name || '—', doses }
+    const medication = { ...input, id: 'med-1', name: name || '—', doses: storedDoses }
     return { ...form, medicationName: '', medications: [medication] }
 }
 

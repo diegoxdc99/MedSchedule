@@ -23,6 +23,25 @@ interface PrintTemplateProps {
 // Gap between rows = gap-1 = 4px
 const ROW_GAP = 4
 
+interface PageRows {
+    first: number
+    rest: number
+}
+
+/** Identify a medication in the rows, where a long name does not fit: A, B... Z, A1, B1... */
+function getMedicationTag(index: number): string {
+    const letter = String.fromCharCode(65 + (index % 26))
+    return index < 26 ? letter : `${letter}${Math.floor(index / 26)}`
+}
+
+function paginate<T>(items: T[], firstSize: number, restSize: number): T[][] {
+    const pages = [items.slice(0, firstSize)]
+    for (let start = firstSize; start < items.length; start += restSize) {
+        pages.push(items.slice(start, start + restSize))
+    }
+    return pages
+}
+
 // Inline SVG — avoids html2canvas failing to load relative-URL <img> from off-screen elements
 const AppIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="40" height="40"
@@ -55,27 +74,36 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         const isEs = i18n.language.startsWith('es')
         const dateLocale = isEs ? es : enUS
 
-        const [computedRows, setComputedRows] = useState<number | null>(rowsPerPage ?? null)
+        const [computedRows, setComputedRows] = useState<PageRows | null>(
+            rowsPerPage === undefined ? null : { first: rowsPerPage, rest: rowsPerPage }
+        )
 
-        const probeMainRef = useRef<HTMLDivElement>(null)
+        const probeFirstMainRef = useRef<HTMLDivElement>(null)
+        const probeRestMainRef = useRef<HTMLDivElement>(null)
         const probeColHeaderRef = useRef<HTMLDivElement>(null)
         const probeRowRef = useRef<HTMLDivElement>(null)
         const showsMedication = prescriptions.length > 1
 
         useLayoutEffect(() => {
             if (rowsPerPage !== undefined) return
-            const main = probeMainRef.current
+            const firstMain = probeFirstMainRef.current
+            const restMain = probeRestMainRef.current
             const colHeader = probeColHeaderRef.current
             const row = probeRowRef.current
-            if (!main || !colHeader || !row) return
+            if (!firstMain || !restMain || !colHeader || !row) return
 
             // clientHeight of the flex-1 main = exact available space (flex already resolved
             // header height + margins + footer height + margins within the page).
             // Formula: colHeader + N*(row + ROW_GAP) <= main. One row is left free because web
             // fonts can load after measuring and wrap a long name in the header.
-            const available = main.clientHeight - colHeader.offsetHeight
-            setComputedRows(Math.max(1, Math.floor(available / (row.offsetHeight + ROW_GAP)) - 1))
-        }, [rowsPerPage])
+            const countRows = (main: HTMLDivElement) =>
+                Math.floor((main.clientHeight - colHeader.offsetHeight) / (row.offsetHeight + ROW_GAP)) - 1
+            setComputedRows({
+                // A long list of medications can fill the first page
+                first: Math.max(showsMedication ? 0 : 1, countRows(firstMain)),
+                rest: Math.max(1, countRows(restMain)),
+            })
+        }, [rowsPerPage, showsMedication])
 
         const formatDate = (date: Date) => format(date, 'MMM d', { locale: dateLocale })
 
@@ -92,7 +120,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         )
 
         // Every row must have the same height, so the medication stays on a single line
-        const renderRow = (name: string, dateTime: Date, number: number, innerRef?: React.Ref<HTMLDivElement>) => (
+        const renderRow = (tag: string, name: string, dateTime: Date, number: number, innerRef?: React.Ref<HTMLDivElement>) => (
             <div ref={innerRef} className="flex gap-2 px-2 py-[8px] rounded-lg border border-[#e2e8f0] bg-white">
                 {/* Checkbox — items-center centers the 20px circle in the stretched cell */}
                 <div className="w-8 shrink-0 flex justify-center items-center">
@@ -105,7 +133,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                     </div>
                     {showsMedication && (
                         <div className="text-[11px] leading-4 h-5 -mb-1 font-medium text-[#64748b] whitespace-nowrap overflow-hidden">
-                            {name}
+                            <span className="font-bold text-[#0369a1]">{tag}</span> {name}
                         </div>
                     )}
                 </div>
@@ -115,8 +143,8 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
             </div>
         )
 
-        const renderHeader = (innerRef?: React.Ref<HTMLDivElement>) => (
-            <div ref={innerRef} className="flex justify-between items-start border-b-2 border-[#e2e8f0] pb-4 mb-4 shrink-0 relative z-10">
+        const renderHeader = () => (
+            <div className="flex justify-between items-start border-b-2 border-[#e2e8f0] pb-4 mb-4 shrink-0 relative z-10">
                 {/* Left: logo + patient */}
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -147,22 +175,38 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                             {t('print.stayHealthy')}
                         </span>
                     </div>
-                    <div className="text-right max-w-full">
-                        <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-0.5">
-                            {t('print.prescription')}
-                        </p>
-                        {prescriptions.map(({ id, name, details }) => (
-                            <div key={id} className={showsMedication ? 'mt-1' : ''}>
-                                <h2 className={`${showsMedication ? 'text-base' : 'text-2xl'} font-bold text-[#25aff4] leading-tight break-words`}>
-                                    {name}
-                                </h2>
-                                <div className={`flex items-center justify-end gap-1.5 text-[#64748b] text-xs font-medium ${showsMedication ? '' : 'mt-1'}`}>
-                                    <span className="material-icons-round text-xs">schedule</span>
-                                    <span>{details}</span>
-                                </div>
+                    {!showsMedication && prescriptions.map(({ id, name, details }) => (
+                        <div key={id} className="text-right max-w-full">
+                            <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-0.5">
+                                {t('print.prescription')}
+                            </p>
+                            <h2 className="text-2xl font-bold text-[#25aff4] leading-tight break-words">{name}</h2>
+                            <div className="flex items-center justify-end gap-1.5 mt-1 text-[#64748b] text-xs font-medium">
+                                <span className="material-icons-round text-xs">schedule</span>
+                                <span>{details}</span>
                             </div>
-                        ))}
-                    </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )
+
+        // Only on the first page, so a long list does not take the space of the doses in every page
+        const renderPrescriptions = () => showsMedication && (
+            <div className="shrink-0 relative z-10 mb-4" data-testid="print-prescriptions">
+                <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-1">
+                    {t('print.prescription')}
+                </p>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                    {prescriptions.map(({ id, name, details }, index) => (
+                        <div key={id} className="flex gap-2 text-sm leading-5">
+                            <span className="shrink-0 font-bold text-[#0369a1]">{getMedicationTag(index)}</span>
+                            <div className="min-w-0">
+                                <span className="font-bold text-[#25aff4] break-words">{name}</span>
+                                <span className="text-xs font-medium text-[#64748b]"> · {details}</span>
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
         )
@@ -191,11 +235,17 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                 <div ref={ref} style={{ position: 'fixed', top: -9999, left: -9999, visibility: 'hidden', pointerEvents: 'none' }}>
                     <div className={PAGE_CLS}>
                         {renderHeader()}
+                        {renderPrescriptions()}
                         {/* flex-1 main — its clientHeight is exactly the space left for rows */}
-                        <div ref={probeMainRef} className="flex-1 min-h-0">
+                        <div ref={probeFirstMainRef} className="flex-1 min-h-0" data-testid="probe-first-page">
                             {renderColHeader(probeColHeaderRef)}
-                            {renderRow('-', new Date(), 1, probeRowRef)}
+                            {renderRow('A', '-', new Date(), 1, probeRowRef)}
                         </div>
+                        {renderFooter(0, 1)}
+                    </div>
+                    <div className={PAGE_CLS}>
+                        {renderHeader()}
+                        <div ref={probeRestMainRef} className="flex-1 min-h-0" data-testid="probe-other-page" />
                         {renderFooter(0, 1)}
                     </div>
                 </div>
@@ -203,18 +253,16 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         }
 
         // ── Real paginated render ──
-        const itemsPerPage = layout === '2-col' ? computedRows * 2 : computedRows
-        const totalPages = Math.ceil(timeline.length / itemsPerPage) || 1
-        const pages = Array.from({ length: totalPages }, (_, i) =>
-            timeline.slice(i * itemsPerPage, (i + 1) * itemsPerPage)
-        )
+        const columnCount = layout === '2-col' ? 2 : 1
+        const pages = paginate(timeline, computedRows.first * columnCount, computedRows.rest * columnCount)
+        const totalPages = pages.length
 
         const renderColumn = (entries: TimelineEntry[]) => (
             <div className="flex flex-col gap-1 w-full">
                 {renderColHeader()}
-                {entries.map(({ medication, dose }) => (
+                {entries.map(({ medication, medicationIndex, dose }) => (
                     <div key={`${medication.id}-${dose.id}`}>
-                        {renderRow(medication.name, dose.dateTime, dose.number)}
+                        {renderRow(getMedicationTag(medicationIndex), medication.name, dose.dateTime, dose.number)}
                     </div>
                 ))}
             </div>
@@ -224,12 +272,13 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
             <div ref={ref} className="bg-slate-500/20">
                 {pages.map((pageEntries, pageIndex) => {
                     const columns: TimelineEntry[][] = []
+                    const pageRows = pageIndex === 0 ? computedRows.first : computedRows.rest
                     if (layout === '2-col') {
-                        const left = pageEntries.slice(0, computedRows)
-                        const right = pageEntries.slice(computedRows)
-                        columns.push(left)
+                        const left = pageEntries.slice(0, pageRows)
+                        const right = pageEntries.slice(pageRows)
+                        if (left.length > 0) columns.push(left)
                         if (right.length > 0) columns.push(right)
-                    } else {
+                    } else if (pageEntries.length > 0) {
                         columns.push(pageEntries)
                     }
 
@@ -240,6 +289,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                             <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#f0f9ff] rounded-tr-full -ml-12 -mb-12 z-0 pointer-events-none opacity-60" />
 
                             {renderHeader()}
+                            {pageIndex === 0 && renderPrescriptions()}
 
                             {/* Main — flex-1 fills the exact space between header and footer */}
                             <main className="flex-1 min-h-0 overflow-hidden relative z-10">

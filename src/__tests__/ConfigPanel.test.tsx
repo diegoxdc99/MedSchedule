@@ -65,6 +65,19 @@ describe('ConfigPanel', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    it('should ask before adding the same medication twice', () => {
+        useScheduleStore.setState({ medications: buildMedications({ name: 'amoxicillin' }) })
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+        render(<ConfigPanel />)
+
+        submit()
+        expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Amoxicillin is already in the schedule'))
+        expect(store()).toMatchObject({ medicationName: 'Amoxicillin', medications: [{}] })
+
+        submit()
+        expect(store().medications).toHaveLength(2)
+    })
+
     describe('when editing', () => {
         const confirm = vi.spyOn(window, 'confirm')
 
@@ -174,6 +187,15 @@ describe('ConfigPanel', () => {
             })
             submit()
             expect(store().editingId).toBeNull()
+        })
+
+        it('should not count the edited medication twice in the limit', () => {
+            useScheduleStore.setState({ medications: buildMedications({ name: 'Long', durationValue: 600 }) })
+            store().editMedication('med-1')
+            render(<ConfigPanel />)
+            change('duration-value', '700')
+            submit()
+            expect(store().medications[0].doses).toHaveLength(700)
         })
 
         it.each([

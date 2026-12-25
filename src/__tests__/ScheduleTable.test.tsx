@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { ScheduleTable } from '../components/ScheduleTable'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { buildMedications, resetSchedule } from '../test/schedule'
@@ -46,6 +46,25 @@ describe('ScheduleTable', () => {
         expect(rows().map((row) => /Amoxicillin|Ibuprofen/.exec(row.textContent)?.[0])).toEqual([
             'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen',
         ])
+    })
+
+    it('should not offer to remove the last dose of an unnamed medication', () => {
+        useScheduleStore.setState({ medications: buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen' }) })
+        render(<ScheduleTable />)
+        expect(screen.queryByTestId('remove-last')).not.toBeInTheDocument()
+    })
+
+    it('should measure the PDF pages again when the header changes', () => {
+        let pageHeight = 1000
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => pageHeight)
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(36)
+        const { container } = render(<ScheduleTable />)
+        expect(container.querySelectorAll('.print-sheet')).toHaveLength(1)
+
+        // Space for a single row per page
+        pageHeight = 36 + 2 * 40
+        act(() => store().setPatientName('A very long name'))
+        expect(container.querySelectorAll('.print-sheet')).toHaveLength(3)
     })
 
     it('should add a dose to the chosen medication', () => {

@@ -44,6 +44,22 @@ describe('schedule persistence', () => {
         expect(store.getState()).toMatchObject({ editingId: 'med-1', medicationName: 'Amox', startDate: '2024-01-15' })
     })
 
+    it('should save which medication is being edited', async () => {
+        const before = await loadStore()
+        before.setState(scheduleInput)
+        before.getState().setMedicationName('Amoxicillin')
+        before.getState().saveMedication()
+        before.getState().editMedication('med-1')
+
+        const after = await loadStore()
+        expect(after.getState()).toMatchObject({ editingId: 'med-1', medicationName: 'Amoxicillin' })
+
+        // The draft is not saved, so the form starts now instead of on the old date
+        after.getState().cancelEdit()
+        expect(after.getState().medicationName).toBe('')
+        expect(after.getState().startDate).not.toBe('2024-01-15')
+    })
+
     it('should start a new medication now, not on an old date', async () => {
         save({ ...scheduleInput, medications: [storedMedication], editingId: null }, 2)
         const store = await loadStore()
@@ -81,15 +97,29 @@ describe('schedule persistence', () => {
     })
 
     describe('data from version 1', () => {
-        const version1 = { ...scheduleInput, medicationName: 'Amoxicillin', patientName: 'Ana', doses: [storedDose] }
+        const at = (hours: number, id: number) => ({
+            id: `dose-${id}`, number: id, dateTime: new Date(2024, 0, 15, hours).toISOString(), taken: id === 1,
+        })
+        const version1 = {
+            ...scheduleInput, medicationName: 'Amoxicillin', patientName: 'Ana', doses: [at(8, 1), at(16, 2), at(24, 3)],
+        }
 
         it('should become the first medication, with its progress', async () => {
             save(version1, 1)
             const { medications, medicationName, patientName } = (await loadStore()).getState()
-            expect(medications).toEqual([
-                { ...storedMedication, doses: [{ ...storedDose, dateTime: new Date(storedDose.dateTime) }] },
+            expect(medications).toMatchObject([
+                { ...scheduleInput, id: 'med-1', name: 'Amoxicillin', doses: [{ taken: true }, { taken: false }, {}] },
             ])
+            expect(medications[0].doses[2].dateTime).toEqual(new Date(2024, 0, 16))
             expect({ medicationName, patientName }).toEqual({ medicationName: '', patientName: 'Ana' })
+        })
+
+        it('should take the settings from the doses, not from a form changed later', async () => {
+            // A dose was removed from the middle too, which leaves a longer gap
+            const doses = [at(8, 1), at(16, 2), at(32, 4), at(40, 5)]
+            save({ ...version1, startDate: '', startTime: '', intervalHours: 12, durationType: 'days', doses }, 1)
+            const [medication] = (await loadStore()).getState().medications
+            expect(medication).toMatchObject({ ...scheduleInput, durationValue: 4 })
         })
 
         it('should stay in the form when nothing was generated', async () => {
@@ -98,11 +128,10 @@ describe('schedule persistence', () => {
             expect(store.getState()).toMatchObject({ medications: [], medicationName: 'Amoxicillin' })
         })
 
-        it('should keep the doses when the form was incomplete', async () => {
-            save({ ...version1, medicationName: ' ', startDate: '', intervalHours: null, durationValue: null }, 1)
+        it.each([[12, 12], [null, 8]])('should use the form interval %s for a single dose', async (interval, expected) => {
+            save({ ...version1, medicationName: ' ', intervalHours: interval, doses: [at(8, 1)] }, 1)
             const [medication] = (await loadStore()).getState().medications
-            expect(medication).toMatchObject({ name: '—', startDate: '', intervalHours: 8, durationValue: 1 })
-            expect(medication.doses).toHaveLength(1)
+            expect(medication).toMatchObject({ name: '—', intervalHours: expected, durationValue: 1 })
         })
 
         it.each([null, 'text'])('should ignore %s', (value) => {

@@ -28,6 +28,7 @@
         "daysTotal": "Days total",
         "dosesTotal": "Doses total",
         "generateSchedule": "Generate Schedule",
+        "repeatedConfirm": "{{name}} is already in the schedule. Add it again? To change it, use its edit button.",
         "regenerateConfirm_one": "Changing the schedule replaces its doses and loses {{count}} dose marked as taken. Continue?",
         "regenerateConfirm_other": "Changing the schedule replaces its doses and loses {{count}} doses marked as taken. Continue?",
         "addMedication": "Add to Schedule",

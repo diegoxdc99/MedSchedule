@@ -59,6 +59,12 @@ export function toggleDose(medication: Medication, doseId: string): Medication {
     }
 }
 
+/** Whether the schedule already has a medication with this name, ignoring case. */
+export function hasMedicationNamed(medications: Medication[], name: string): boolean {
+    const wanted = name.trim().toLowerCase()
+    return medications.some((medication) => medication.name.toLowerCase() === wanted)
+}
+
 export function countTaken(medication: Medication): number {
     return medication.doses.filter((dose) => dose.taken).length
 }

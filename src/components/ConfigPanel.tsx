@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
 import { formatEstimatedEnd } from '../utils/dateFormat'
-import { countAllDoses, countTaken, hasSameSchedule } from '../utils/medications'
+import { countAllDoses, countTaken, hasMedicationNamed, hasSameSchedule } from '../utils/medications'
 import { type ScheduleErrors, type ScheduleField, MAX_INTERVAL_HOURS, validateSchedule } from '../utils/scheduleValidation'
 import FieldError from './FieldError'
 
@@ -67,6 +67,9 @@ export default function ConfigPanel() {
 
         const lostCount = editing && !keepsDoses ? countTaken(editing) : 0
         if (lostCount > 0 && !window.confirm(t('config.regenerateConfirm', { count: lostCount }))) return
+
+        const isRepeated = !editing && hasMedicationNamed(medications, medicationName)
+        if (isRepeated && !window.confirm(t('config.repeatedConfirm', { name: medicationName.trim() }))) return
         saveMedication()
     }
 

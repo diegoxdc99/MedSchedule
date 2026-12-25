@@ -95,18 +95,20 @@ export const ScheduleTable = () => {
 
                 {/* Action Buttons */}
                 <div className="flex items-center gap-3 no-print flex-wrap">
-                    {/* Remove Last */}
-                    <button
-                        onClick={removeLastDose}
-                        disabled={timeline.length === 0 || isGeneratingPdf}
-                        className="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-600 text-text-primary-light dark:text-text-primary-dark font-semibold py-2 px-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-200 flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
-                        data-testid="remove-last"
-                    >
-                        <span className="material-icons-round text-lg text-slate-400 dark:text-slate-500">
-                            remove_circle_outline
-                        </span>
-                        <span className="hidden sm:inline">{t('schedule.removeLast')}</span>
-                    </button>
+                    {/* Remove Last: with several medications it would not be clear which one loses the dose */}
+                    {!hasSeveralMedications && (
+                        <button
+                            onClick={removeLastDose}
+                            disabled={timeline.length === 0 || isGeneratingPdf}
+                            className="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-600 text-text-primary-light dark:text-text-primary-dark font-semibold py-2 px-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-200 flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                            data-testid="remove-last"
+                        >
+                            <span className="material-icons-round text-lg text-slate-400 dark:text-slate-500">
+                                remove_circle_outline
+                            </span>
+                            <span className="hidden sm:inline">{t('schedule.removeLast')}</span>
+                        </button>
+                    )}
 
                     {/* Clear Schedule */}
                     <button

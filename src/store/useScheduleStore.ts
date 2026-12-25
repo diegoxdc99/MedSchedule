@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { type DurationType, type ScheduleInput } from '../utils/doseCalculator'
+import { toDateValue, toTimeValue } from '../utils/dateFormat'
+import { type ScheduleForm } from '../utils/scheduleValidation'
 import {
     type Medication,
     addDose,
@@ -25,6 +27,8 @@ export interface ScheduleState {
 
     // Form state, for a new medication or the one being edited
     editingId: string | null
+    /** What the form had before editing, to restore it afterwards */
+    draft: ScheduleForm | null
     medicationName: string
     startDate: string
     startTime: string
@@ -82,36 +86,33 @@ function getInitialLanguage(): 'en' | 'es' {
     return 'en'
 }
 
-function getTodayDate(): string {
+function getEmptyForm(): ScheduleForm {
     const now = new Date()
-    const y = now.getFullYear()
-    const m = (now.getMonth() + 1).toString().padStart(2, '0')
-    const d = now.getDate().toString().padStart(2, '0')
-    return `${y}-${m}-${d}`
-}
-
-function getCurrentTime(): string {
-    const now = new Date()
-    const h = now.getHours().toString().padStart(2, '0')
-    const m = now.getMinutes().toString().padStart(2, '0')
-    return `${h}:${m}`
-}
-
-function getEmptySchedule(): PersistedSchedule {
     return {
-        patientName: '',
-        medications: [],
-        editingId: null,
         medicationName: '',
-        startDate: getTodayDate(),
-        startTime: getCurrentTime(),
+        startDate: toDateValue(now),
+        startTime: toTimeValue(now),
         intervalHours: 8,
         durationType: 'days',
         durationValue: 5,
     }
 }
 
-const emptyForm = { editingId: null, medicationName: '', showFormErrors: false }
+function getEmptySchedule() {
+    return {
+        patientName: '',
+        medications: [],
+        editingId: null,
+        draft: null,
+        showFormErrors: false,
+        ...getEmptyForm(),
+    }
+}
+
+/** Go back to the medication that was being written before editing another one. */
+function leaveEditing({ draft }: ScheduleState) {
+    return { editingId: null, draft: null, showFormErrors: false, ...(draft ?? getEmptyForm()) }
+}
 
 function getScheduleInput(source: ScheduleInput): ScheduleInput {
     const { startDate, startTime, intervalHours, durationType, durationValue } = source
@@ -130,7 +131,6 @@ export const useScheduleStore = create<ScheduleState>()(
     persist(
         (set) => ({
             ...getEmptySchedule(),
-            showFormErrors: false,
 
             // Settings
             use24h: getInitialUse24h(),
@@ -151,29 +151,43 @@ export const useScheduleStore = create<ScheduleState>()(
                 set((state) => {
                     const name = state.medicationName.trim()
                     const input = getScheduleInput(state)
-                    const medications = state.editingId
-                        ? replaceMedication(state.medications, state.editingId, (medication) =>
+                    if (state.editingId) {
+                        const medications = replaceMedication(state.medications, state.editingId, (medication) =>
                             updateMedication(medication, name, input)
                         )
-                        : [...state.medications, createMedication(state.medications, name, input)]
-                    return { medications, ...emptyForm }
+                        return { medications, ...leaveEditing(state) }
+                    }
+                    return {
+                        medications: [...state.medications, createMedication(state.medications, name, input)],
+                        medicationName: '',
+                        showFormErrors: false,
+                    }
                 })
             },
 
             editMedication: (id) => {
                 set((state) => {
                     const medication = state.medications.find((item) => item.id === id)
-                    if (!medication) return state
-                    return { ...getScheduleInput(medication), medicationName: medication.name, editingId: id, showFormErrors: false }
+                    // Editing it again would discard the changes in the form
+                    if (!medication || state.editingId === id) return state
+                    return {
+                        draft: state.editingId
+                            ? state.draft
+                            : { medicationName: state.medicationName, ...getScheduleInput(state) },
+                        ...getScheduleInput(medication),
+                        medicationName: medication.name,
+                        editingId: id,
+                        showFormErrors: false,
+                    }
                 })
             },
 
-            cancelEdit: () => set(emptyForm),
+            cancelEdit: () => set(leaveEditing),
 
             removeMedication: (id) => {
                 set((state) => ({
                     medications: state.medications.filter((medication) => medication.id !== id),
-                    ...(state.editingId === id ? emptyForm : {}),
+                    ...(state.editingId === id ? leaveEditing(state) : {}),
                 }))
             },
 
@@ -205,7 +219,7 @@ export const useScheduleStore = create<ScheduleState>()(
                 })
             },
 
-            clearSchedule: () => set({ ...getEmptySchedule(), ...emptyForm }),
+            clearSchedule: () => set(getEmptySchedule()),
 
             setUse24h: (use24h) => {
                 localStorage.setItem('medschedule-use24h', String(use24h))

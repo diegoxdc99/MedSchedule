@@ -26,3 +26,17 @@ export function formatEstimatedEnd(date: Date, language: string, use24h: boolean
     const locale = language === 'es' ? es : enUS
     return `${format(date, 'MMM dd', { locale })}, ${formatTime(date, use24h)}`
 }
+
+/**
+ * Format a date for the value of a date input.
+ */
+export function toDateValue(date: Date): string {
+    return format(date, 'yyyy-MM-dd')
+}
+
+/**
+ * Format a time for the value of a time input.
+ */
+export function toTimeValue(date: Date): string {
+    return format(date, 'HH:mm')
+}

@@ -66,6 +66,34 @@ describe('useScheduleStore', () => {
         expect(store().medications).toBe(medications)
     })
 
+    describe('with a draft in the form', () => {
+        const draft = { medicationName: 'Draft', startDate: '2030-05-01', startTime: '10:00', intervalHours: 12 }
+
+        beforeEach(() => {
+            addMedication('Old')
+            addMedication('Other')
+            useScheduleStore.setState(draft)
+            store().editMedication('med-1')
+            expect(store()).toMatchObject({ medicationName: 'Old', startDate: '2024-01-15', intervalHours: 8 })
+        })
+
+        it.each([
+            ['cancelling', () => store().cancelEdit()],
+            ['saving', () => store().saveMedication()],
+            ['removing the medication', () => store().removeMedication('med-1')],
+            ['editing another one first', () => { store().editMedication('med-2'); store().cancelEdit() }],
+        ])('should restore it after %s', (_, leave) => {
+            leave()
+            expect(store()).toMatchObject({ ...draft, editingId: null, draft: null })
+        })
+
+        it('should keep the changes when the same medication is edited again', () => {
+            store().setMedicationName('Changed')
+            store().editMedication('med-1')
+            expect(store().medicationName).toBe('Changed')
+        })
+    })
+
     it('should ignore an unknown medication', () => {
         store().editMedication('med-9')
         expect(store().editingId).toBeNull()
