@@ -105,83 +105,74 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
             })
         }, [rowsPerPage, showsMedication])
 
-        const formatDate = (date: Date) => format(date, 'MMM d', { locale: dateLocale })
+        const formatDate = (date: Date) => format(date, isEs ? 'd MMM' : 'MMM d', { locale: dateLocale })
 
         // Shared column header — mirrors exact column widths used in rows
         const renderColHeader = (innerRef?: React.Ref<HTMLDivElement>) => (
-            <div ref={innerRef} className="flex gap-2 px-2 py-1.5 rounded-lg border border-[#e0f2fe] bg-[rgba(224,242,254,0.5)]">
+            <div ref={innerRef} className="flex gap-2 px-2 py-1.5 rounded-lg border border-[#b8c7d1] bg-[#eaeff3]">
                 <div className="w-8 shrink-0 flex justify-center">
-                    <span className="text-[10px] font-bold uppercase text-[#0369a1]">{t('print.done')}</span>
+                    <span className="text-xs font-bold text-[#0c4a6e]">{t('print.done')}</span>
                 </div>
-                <div className="flex-1 text-[10px] font-bold uppercase text-[#0369a1]">{t('print.date')}</div>
-                <div className="flex-1 text-[10px] font-bold uppercase text-[#0369a1]">{t('print.time')}</div>
-                <div className="w-10 shrink-0 text-[10px] font-bold uppercase text-[#0369a1] text-right">{t('print.columnNumber')}</div>
+                <div className="flex-1 text-xs font-bold text-[#0c4a6e]">{t('print.date')}</div>
+                <div className="flex-1 text-xs font-bold text-[#0c4a6e]">{t('print.time')}</div>
+                <div className="w-10 shrink-0 text-xs font-bold text-[#0c4a6e] text-right">{t('print.columnNumber')}</div>
             </div>
         )
 
         // Every row must have the same height, so the medication stays on a single line
         const renderRow = (tag: string, name: string, dateTime: Date, number: number, innerRef?: React.Ref<HTMLDivElement>) => (
-            <div ref={innerRef} className="flex gap-2 px-2 py-[8px] rounded-lg border border-[#e2e8f0] bg-white">
+            <div ref={innerRef} className="flex gap-2 px-2 py-[8px] rounded-lg border border-[#b8c7d1] bg-white">
                 {/* Checkbox — items-center centers the 20px circle in the stretched cell */}
                 <div className="w-8 shrink-0 flex justify-center items-center">
-                    <div className="w-5 h-5 rounded-full border-2 border-[#bae6fd]" />
+                    <div className="w-5 h-5 rounded-full border-2 border-[#526777]" />
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex gap-2 text-sm">
-                        <div className="flex-1 font-semibold text-[#334155]">{formatDate(dateTime)}</div>
-                        <div className="flex-1 font-bold text-[#38bdf8]">{formatTime(dateTime, use24h)}</div>
+                        <div className="flex-1 font-semibold text-[#102a3b]">{formatDate(dateTime)}</div>
+                        <div className="flex-1 font-bold text-[#0c4a6e]">{formatTime(dateTime, use24h)}</div>
                     </div>
                     {showsMedication && (
-                        <div className="text-[11px] leading-4 h-5 -mb-1 font-medium text-[#64748b] whitespace-nowrap overflow-hidden">
+                        <div className="text-[11px] leading-4 h-5 -mb-1 font-medium text-[#526777] whitespace-nowrap overflow-hidden">
                             <span className="font-bold text-[#0369a1]">{tag}</span> {name}
                         </div>
                     )}
                 </div>
-                <div className="w-10 shrink-0 text-sm font-bold text-[#cbd5e1] text-right tabular-nums">
+                <div className="w-10 shrink-0 text-sm font-bold text-[#526777] text-right tabular-nums">
                     {number.toString().padStart(2, '0')}
                 </div>
             </div>
         )
 
         const renderHeader = () => (
-            <div className="flex justify-between items-start border-b-2 border-[#e2e8f0] pb-4 mb-4 shrink-0 relative z-10">
+            <div className="flex justify-between items-start border-b-2 border-[#b8c7d1] pb-4 mb-4 shrink-0 relative z-10">
                 {/* Left: logo + patient */}
                 <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 mb-2">
                         <AppIcon />
                         <div>
-                            <h1 className="font-friendly text-3xl text-[#38bdf8] tracking-tight leading-tight">
+                            <h1 className="text-2xl font-bold text-[#0c4a6e] leading-tight">
                                 {t('print.title')}
                             </h1>
-                            <p className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-widest">
-                                {t('print.subtitle')}
-                            </p>
                         </div>
                     </div>
                     <div className="mt-1">
-                        <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-0.5">
+                        <p className="text-xs font-medium text-[#526777] mb-0.5">
                             {t('print.patient')}
                         </p>
-                        <h2 className="text-3xl font-bold text-[#1e293b] leading-tight">
+                        <h2 className="text-3xl font-bold text-[#102a3b] leading-tight">
                             {patientName || '______________'}
                         </h2>
                     </div>
                 </div>
                 {/* Right: badge + prescription */}
                 <div className="flex flex-col items-end min-w-0 max-w-[95mm]">
-                    <div className="bg-[#f0f9ff] px-4 py-1.5 rounded-full mb-4 flex items-center gap-2">
-                        <span className="material-icons-round text-[#38bdf8] text-sm">favorite</span>
-                        <span className="font-friendly text-[#38bdf8] text-base font-medium">
-                            {t('print.stayHealthy')}
-                        </span>
-                    </div>
                     {!showsMedication && prescriptions.map(({ id, name, details }) => (
                         <div key={id} className="text-right max-w-full">
-                            <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-0.5">
+                            <p className="text-xs font-medium text-[#526777] mb-0.5">
                                 {t('print.prescription')}
                             </p>
-                            <h2 className="text-2xl font-bold text-[#25aff4] leading-tight break-words">{name}</h2>
-                            <div className="flex items-center justify-end gap-1.5 mt-1 text-[#64748b] text-xs font-medium">
+                            <h2 className="text-2xl font-bold text-[#0c4a6e] leading-tight break-words">{name}</h2>
+                            <div className="flex items-center justify-end gap-1.5 mt-1 text-[#526777] text-xs font-medium">
                                 <span className="material-icons-round text-xs">schedule</span>
                                 <span>{details}</span>
                             </div>
@@ -194,7 +185,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         // Only on the first page, so a long list does not take the space of the doses in every page
         const renderPrescriptions = () => showsMedication && (
             <div className="shrink-0 relative z-10 mb-4" data-testid="print-prescriptions">
-                <p className="text-xs font-medium text-[#94a3b8] uppercase tracking-wide mb-1">
+                <p className="text-xs font-medium text-[#526777] mb-1">
                     {t('print.prescription')}
                 </p>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1">
@@ -202,8 +193,8 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                         <div key={id} className="flex gap-2 text-sm leading-5">
                             <span className="shrink-0 font-bold text-[#0369a1]">{getMedicationTag(index)}</span>
                             <div className="min-w-0">
-                                <span className="font-bold text-[#25aff4] break-words">{name}</span>
-                                <span className="text-xs font-medium text-[#64748b]"> · {details}</span>
+                                <span className="font-bold text-[#0c4a6e] break-words">{name}</span>
+                                <span className="text-xs font-medium text-[#526777]"> · {details}</span>
                             </div>
                         </div>
                     ))}
@@ -212,22 +203,21 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         )
 
         const renderFooter = (pageIndex: number, totalPages: number) => (
-            <div className="flex items-center justify-between border-t border-[#e2e8f0] pt-3 mt-3 shrink-0 relative z-10">
-                <div className="flex items-center gap-1 text-[11px] text-[#94a3b8] font-medium">
+            <div className="flex items-center justify-between border-t border-[#b8c7d1] pt-3 mt-3 shrink-0 relative z-10">
+                <div className="flex items-center gap-1 text-[11px] text-[#526777] font-medium">
                     <span className="material-icons-round text-xs">print</span>
                     {t('print.printedOn')}
-                    <span className="text-[#475569] font-bold ml-1">
+                    <span className="text-[#102a3b] font-bold ml-1">
                         {format(new Date(), 'PP', { locale: dateLocale })}
                     </span>
                 </div>
-                <p className="font-friendly text-[#cbd5e1] text-xs italic">{t('print.footerQuote')}</p>
-                <span className="text-[11px] font-bold text-[#cbd5e1] uppercase tracking-widest">
+                <span className="text-[11px] font-bold text-[#526777]st">
                     {t('print.page')} {pageIndex + 1} / {totalPages}
                 </span>
             </div>
         )
 
-        const PAGE_CLS = "print-sheet bg-white w-[210mm] h-[297mm] p-[10mm] mx-auto relative overflow-hidden text-[#1e293b] flex flex-col"
+        const PAGE_CLS = "print-sheet bg-white w-[210mm] h-[297mm] p-[10mm] mx-auto relative overflow-hidden text-[#102a3b] flex flex-col"
 
         // ── Probe render: off-screen, invisible, used only to measure available main height ──
         if (computedRows === null) {
@@ -284,10 +274,6 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
 
                     return (
                         <div key={pageIndex} className={`${PAGE_CLS} mb-4 shadow-lg shrink-0`}>
-                            {/* Background decorations */}
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-[#f0f9ff] rounded-bl-full -mr-16 -mt-16 z-0 pointer-events-none opacity-60" />
-                            <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#f0f9ff] rounded-tr-full -ml-12 -mb-12 z-0 pointer-events-none opacity-60" />
-
                             {renderHeader()}
                             {pageIndex === 0 && renderPrescriptions()}
 

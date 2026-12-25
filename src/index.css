@@ -41,7 +41,6 @@
 
 @theme inline {
   --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-friendly: 'Fredoka', sans-serif;
 
   --color-page: var(--page);
   --color-surface: var(--surface);

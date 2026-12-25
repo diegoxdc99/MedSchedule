@@ -88,14 +88,11 @@
     },
     "print": {
         "title": "MedSchedule",
-        "subtitle": "Tu Compañero de Salud",
         "patient": "Paciente",
         "prescription": "Prescripción",
-        "stayHealthy": "¡Mantente Sano!",
         "date": "Fecha",
         "time": "Hora",
         "done": "Hecho",
-        "footerQuote": "\"Un exterior saludable comienza desde el interior.\"",
         "printedOn": "Impreso el",
         "page": "Página",
         "columnNumber": "#"
