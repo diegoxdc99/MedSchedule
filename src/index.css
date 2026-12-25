@@ -372,3 +372,9 @@ select:focus {
   right: 0;
   left: auto;
 }
+/* ─── PDF Export ─────────────────────────────────────────────── */
+/* html2canvas measures text baselines with an <img> it adds to a <div> in the body.
+   Tailwind makes images block-level, which shifts all the exported text down. */
+body > div > img {
+  display: inline;
+}
