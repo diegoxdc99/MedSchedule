@@ -150,12 +150,14 @@ export const ScheduleTable = () => {
             {/* Table */}
             <div className="bg-white/80 dark:bg-surface-dark/60 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-soft dark:shadow-dark-soft rounded-b-xl border-t-0 flex-grow flex flex-col overflow-hidden min-h-[500px] transition-colors duration-300">
                 {/* Table Header */}
-                <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-slate-50/50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-700/50 text-xs font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
-                    <div className="col-span-2 sm:col-span-1">{t('schedule.columnNumber')}</div>
+                <div className="grid grid-cols-12 gap-2 sm:gap-4 px-4 sm:px-6 py-4 bg-slate-50/50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-700/50 text-xs font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
+                    <div className="col-span-1">{t('schedule.columnNumber')}</div>
                     <div className="col-span-4 sm:col-span-3">{t('schedule.columnDate')}</div>
                     <div className="col-span-4 sm:col-span-3">{t('schedule.columnTime')}</div>
-                    <div className="col-span-2 sm:col-span-4 text-right sm:text-left">{t('schedule.columnStatus')}</div>
-                    <div className="hidden sm:flex col-span-1 justify-end">{t('schedule.columnActions')}</div>
+                    <div className="col-span-2 sm:col-span-4 text-center sm:text-left">{t('schedule.columnStatus')}</div>
+                    <div className="col-span-1 flex justify-end">
+                        <span className="sr-only sm:not-sr-only">{t('schedule.columnActions')}</span>
+                    </div>
                 </div>
 
                 {/* Table Body */}

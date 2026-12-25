@@ -39,6 +39,7 @@
         "columnActions": "Acciones",
         "taken": "Tomada",
         "pending": "Pendiente",
+        "deleteDose": "Eliminar dosis {{number}}",
         "removeLast": "Quitar Última",
         "exportCalendar": "Exportar a Calendario",
         "googleCalendar": "Google Calendar",

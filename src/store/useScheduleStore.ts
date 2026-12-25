@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { type Dose, type DurationType, type ScheduleInput, generateSchedule } from '../utils/doseCalculator'
+import { type Dose, type DurationType, type ScheduleInput, generateSchedule, getNextDoseId, removeDoseById } from '../utils/doseCalculator'
 
 export interface ScheduleState {
     // Form state
@@ -30,6 +30,7 @@ export interface ScheduleState {
     generateDoses: () => void
     toggleDoseTaken: (id: string) => void
     addManualDose: () => void
+    removeDose: (id: string) => void
     removeLastDose: () => void
     setUse24h: (use24h: boolean) => void
     setTheme: (theme: 'light' | 'dark') => void
@@ -128,7 +129,7 @@ export const useScheduleStore = create<ScheduleState>((set, get) => ({
                 : new Date()
 
             const newDose: Dose = {
-                id: `dose-${state.doses.length + 1}`,
+                id: getNextDoseId(state.doses),
                 number: state.doses.length + 1,
                 dateTime: newDateTime,
                 taken: false,
@@ -136,6 +137,10 @@ export const useScheduleStore = create<ScheduleState>((set, get) => ({
 
             return { doses: [...state.doses, newDose] }
         })
+    },
+
+    removeDose: (id) => {
+        set((state) => ({ doses: removeDoseById(state.doses, id) }))
     },
 
     removeLastDose: () => {
