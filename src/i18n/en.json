@@ -52,6 +52,13 @@
         "legendAfternoon": "Afternoon (12pm - 6pm)",
         "legendNight": "Night (6pm - 5am)"
     },
+    "calendar": {
+        "medication": "Medication: {{name}}",
+        "patient": "Patient: {{name}}",
+        "dose": "Dose #{{number}}",
+        "summary": "💊 {{name}} - Dose #{{number}}",
+        "reminder": "Time to take {{name}}"
+    },
     "pdf": {
         "dialogTitle": "PDF Export Options",
         "oneColumn": "1 Column",

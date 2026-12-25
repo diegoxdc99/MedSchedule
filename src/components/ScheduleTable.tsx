@@ -143,7 +143,7 @@ export const ScheduleTable = () => {
 
                     {/* Calendar Download */}
                     <button
-                        onClick={() => downloadIcsFile(doses, medicationName, patientName)}
+                        onClick={() => downloadIcsFile(doses, medicationName, patientName, t)}
                         className="bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 font-semibold py-2 px-4 rounded-lg transition-colors duration-200 flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
                         disabled={doses.length === 0 || isGeneratingPdf}
                         data-testid="calendar-export-btn"
