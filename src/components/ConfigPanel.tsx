@@ -1,7 +1,16 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
 import { formatEstimatedEnd } from '../utils/dateFormat'
+import { type ScheduleErrors, type ScheduleField, MAX_INTERVAL_HOURS, validateSchedule } from '../utils/scheduleValidation'
+import FieldError from './FieldError'
+
+const fieldId = (field: ScheduleField) => `config-${field}`
+const errorId = (field: ScheduleField) => `${fieldId(field)}-error`
+
+// An emptied number input is kept as NaN, so it is not shown as 0
+const toInputValue = (value: number) => (Number.isNaN(value) ? '' : value)
 
 export default function ConfigPanel() {
     const { t } = useTranslation()
@@ -25,15 +34,30 @@ export default function ConfigPanel() {
         use24h,
     } = useScheduleStore()
 
-    const estimatedEnd = getEstimatedEnd({
-        startDate,
-        startTime,
-        intervalHours,
-        durationType,
-        durationValue,
+    const [showErrors, setShowErrors] = useState(false)
+
+    const form = { medicationName, startDate, startTime, intervalHours, durationType, durationValue }
+    const problems = validateSchedule(form)
+    const invalidFields = Object.keys(problems) as ScheduleField[]
+    const errors: ScheduleErrors = showErrors ? problems : {}
+
+    // The end date does not depend on the name
+    const canEstimateEnd = invalidFields.every((field) => field === 'medicationName')
+    const estimatedEnd = canEstimateEnd ? getEstimatedEnd(form) : null
+
+    const fieldProps = (field: ScheduleField) => ({
+        id: fieldId(field),
+        'aria-invalid': Boolean(errors[field]),
+        'aria-describedby': errors[field] ? errorId(field) : undefined,
     })
 
     const handleGenerate = () => {
+        if (invalidFields.length > 0) {
+            setShowErrors(true)
+            document.getElementById(fieldId(invalidFields[0]))?.focus()
+            return
+        }
+        setShowErrors(false)
         generateDoses()
     }
 
@@ -63,7 +87,7 @@ export default function ConfigPanel() {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
+                            <label htmlFor={fieldId('medicationName')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
                                 {t('config.medicationName')}
                             </label>
                             <input
@@ -72,12 +96,14 @@ export default function ConfigPanel() {
                                 onChange={(e) => setMedicationName(e.target.value)}
                                 placeholder={t('config.medicationPlaceholder')}
                                 className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 placeholder-slate-400 dark:placeholder-slate-500"
+                                {...fieldProps('medicationName')}
                                 data-testid="medication-name"
                             />
+                            <FieldError id={errorId('medicationName')} messageKey={errors.medicationName} />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
+                            <label htmlFor="config-patientName" className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
                                 {t('config.patientName')}{' '}
                                 <span className="normal-case opacity-50 font-normal">{t('config.patientOptional')}</span>
                             </label>
@@ -87,6 +113,7 @@ export default function ConfigPanel() {
                                 onChange={(e) => setPatientName(e.target.value)}
                                 placeholder={t('config.patientPlaceholder')}
                                 className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 placeholder-slate-400 dark:placeholder-slate-500"
+                                id="config-patientName"
                                 data-testid="patient-name"
                             />
                         </div>
@@ -108,7 +135,7 @@ export default function ConfigPanel() {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
+                                <label htmlFor={fieldId('startDate')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
                                     {t('config.startDate')}
                                 </label>
                                 <input
@@ -116,11 +143,13 @@ export default function ConfigPanel() {
                                     value={startDate}
                                     onChange={(e) => setStartDate(e.target.value)}
                                     className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 dark:[color-scheme:dark]"
+                                    {...fieldProps('startDate')}
                                     data-testid="start-date"
                                 />
+                                <FieldError id={errorId('startDate')} messageKey={errors.startDate} />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
+                                <label htmlFor={fieldId('startTime')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
                                     {t('config.startTime')}
                                 </label>
                                 <input
@@ -128,13 +157,15 @@ export default function ConfigPanel() {
                                     value={startTime}
                                     onChange={(e) => setStartTime(e.target.value)}
                                     className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 dark:[color-scheme:dark]"
+                                    {...fieldProps('startTime')}
                                     data-testid="start-time"
                                 />
+                                <FieldError id={errorId('startTime')} messageKey={errors.startTime} />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
+                            <label htmlFor={fieldId('intervalHours')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
                                 {t('config.repeatEvery')}
                             </label>
                             <div className="flex rounded-lg shadow-sm">
@@ -142,10 +173,12 @@ export default function ConfigPanel() {
                                     <input
                                         type="number"
                                         min={1}
-                                        value={intervalHours}
-                                        onChange={(e) => setIntervalHours(Number(e.target.value))}
+                                        max={MAX_INTERVAL_HOURS}
+                                        value={toInputValue(intervalHours)}
+                                        onChange={(e) => setIntervalHours(e.target.valueAsNumber)}
                                         placeholder="e.g. 8"
                                         className="block w-full rounded-none rounded-l-lg border border-r-0 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 py-3 pl-4 pr-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200"
+                                        {...fieldProps('intervalHours')}
                                         data-testid="interval-hours"
                                     />
                                 </div>
@@ -155,6 +188,7 @@ export default function ConfigPanel() {
                                     </span>
                                 </div>
                             </div>
+                            <FieldError id={errorId('intervalHours')} messageKey={errors.intervalHours} />
                         </div>
                     </div>
 
@@ -206,15 +240,18 @@ export default function ConfigPanel() {
                                 <input
                                     type="number"
                                     min={1}
-                                    value={durationValue}
-                                    onChange={(e) => setDurationValue(Number(e.target.value))}
+                                    value={toInputValue(durationValue)}
+                                    onChange={(e) => setDurationValue(e.target.valueAsNumber)}
                                     className="w-24 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-center text-lg font-bold text-primary dark:text-blue-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200"
+                                    {...fieldProps('durationValue')}
+                                    aria-label={durationType === 'days' ? t('config.daysTotal') : t('config.dosesTotal')}
                                     data-testid="duration-value"
                                 />
                                 <span className="text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark">
                                     {durationType === 'days' ? t('config.daysTotal') : t('config.dosesTotal')}
                                 </span>
                             </div>
+                            <FieldError id={errorId('durationValue')} messageKey={errors.durationValue} />
                         </div>
                     </div>
                 </div>

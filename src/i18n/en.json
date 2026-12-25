@@ -83,7 +83,10 @@
     },
     "validation": {
         "medicationRequired": "Please enter the medication name.",
-        "invalidInterval": "Please enter a valid interval (greater than 0).",
-        "invalidDuration": "Please enter a valid duration (greater than 0)."
+        "invalidDate": "Please enter a valid start date.",
+        "invalidTime": "Please enter a valid start time.",
+        "invalidInterval": "Please enter a whole number of hours between 1 and {{maxHours}}.",
+        "invalidDuration": "Please enter a whole number greater than 0.",
+        "tooManyDoses": "A schedule can have up to {{maxDoses}} doses. Reduce the duration or increase the interval."
     }
 }

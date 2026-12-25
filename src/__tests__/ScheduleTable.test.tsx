@@ -132,6 +132,13 @@ describe('ScheduleTable', () => {
         expect(mockAddManualDose).toHaveBeenCalled()
     })
 
+    it('should not add doses while the interval is not valid', () => {
+        storeState.intervalHours = NaN
+        render(<ScheduleTable />)
+        expect(screen.getByTestId('add-dose')).toBeDisabled()
+        storeState.intervalHours = 8
+    })
+
     it('should clear the schedule only after confirmation', () => {
         const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
         render(<ScheduleTable />)

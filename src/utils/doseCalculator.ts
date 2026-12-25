@@ -15,6 +15,13 @@ export interface ScheduleInput {
     durationValue: number
 }
 
+function parseStart(startDate: string, startTime: string): Date | null {
+    const [year, month, day] = startDate.split('-').map(Number)
+    const [hours, minutes] = startTime.split(':').map(Number)
+    const start = new Date(year, month - 1, day, hours, minutes, 0, 0)
+    return Number.isNaN(start.getTime()) ? null : start
+}
+
 /**
  * Generate doses by number of days.
  * The last valid dose must START within the last calendar day (day N),
@@ -26,11 +33,8 @@ export function generateByDays(
     intervalHours: number,
     days: number
 ): Dose[] {
-    if (days <= 0 || intervalHours <= 0) return []
-
-    const [year, month, day] = startDate.split('-').map(Number)
-    const [hours, minutes] = startTime.split(':').map(Number)
-    const start = new Date(year, month - 1, day, hours, minutes, 0, 0)
+    const start = parseStart(startDate, startTime)
+    if (!start || !(days > 0) || !(intervalHours > 0)) return []
 
     // The duration covers exactly X * 24 hours from the start time
     const endTime = new Date(start.getTime() + days * 24 * 60 * 60 * 1000)
@@ -62,11 +66,8 @@ export function generateByQuantity(
     intervalHours: number,
     quantity: number
 ): Dose[] {
-    if (quantity <= 0 || intervalHours <= 0) return []
-
-    const [year, month, day] = startDate.split('-').map(Number)
-    const [hours, minutes] = startTime.split(':').map(Number)
-    const start = new Date(year, month - 1, day, hours, minutes, 0, 0)
+    const start = parseStart(startDate, startTime)
+    if (!start || !(quantity > 0) || !(intervalHours > 0)) return []
 
     const doses: Dose[] = []
 

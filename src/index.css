@@ -187,6 +187,10 @@ select:focus {
   color-scheme: dark;
 }
 
+:root input[aria-invalid='true'] {
+  border-color: #ef4444;
+}
+
 /* Radio Buttons */
 [type='radio'] {
   appearance: none;
