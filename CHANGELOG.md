@@ -1,3 +1,9 @@
+# [1.5.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.4.0...v1.5.0) (2026-12-25)
+
+### Features
+
+* **form:** validate the schedule before generating it ([#11](https://github.com/diegoxdc99/MedSchedule/issues/11)) ([0dae165](https://github.com/diegoxdc99/MedSchedule/commit/0dae1650e872d7686670c8d6832dbb21268125b7))
+
 # [1.4.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.3.0...v1.4.0) (2026-12-25)
 
 ### Features
