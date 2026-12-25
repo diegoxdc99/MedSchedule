@@ -53,13 +53,15 @@ function DoseRow({ dose, index, medicationId, medicationName, colorClass }: Dose
             {/* Date */}
             <div className={`col-span-4 sm:col-span-3 font-semibold text-sm ${dose.taken ? 'text-slate-400 dark:text-slate-500' : ''}`}>
                 {formatDate(dose.dateTime, language)}
-                {colorClass && (
-                    <div className="flex items-baseline gap-1.5 mt-1 text-xs font-medium">
-                        <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${colorClass}`} />
-                        <span className="min-w-0 break-words">{medicationName}</span>
-                    </div>
-                )}
             </div>
+
+            {/* Medication: read after the date, shown on its own line because names can be long */}
+            {colorClass && (
+                <div className={`order-last col-start-2 col-span-11 -mt-1 sm:-mt-3 flex items-baseline gap-1.5 text-xs font-medium ${dose.taken ? 'text-slate-400 dark:text-slate-500' : ''}`}>
+                    <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${colorClass}`} />
+                    <span className="min-w-0 break-words">{medicationName}</span>
+                </div>
+            )}
 
             {/* Time */}
             <div className="col-span-4 sm:col-span-3">

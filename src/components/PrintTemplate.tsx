@@ -104,7 +104,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                         <div className="flex-1 font-bold text-[#38bdf8]">{formatTime(dateTime, use24h)}</div>
                     </div>
                     {showsMedication && (
-                        <div className="text-[11px] leading-4 h-4 font-medium text-[#64748b] whitespace-nowrap overflow-hidden">
+                        <div className="text-[11px] leading-4 h-5 -mb-1 font-medium text-[#64748b] whitespace-nowrap overflow-hidden">
                             {name}
                         </div>
                     )}
