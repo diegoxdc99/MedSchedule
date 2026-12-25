@@ -1,3 +1,27 @@
+# [1.6.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### Features
+
+* **form:** ask before regenerating a schedule with taken doses ([#12](https://github.com/diegoxdc99/MedSchedule/issues/12)) ([75be007](https://github.com/diegoxdc99/MedSchedule/commit/75be007fd1d3731d0b5d754d610acfb7eebdf3c0))
+
+# [1.5.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.4.0...v1.5.0) (2026-12-25)
+
+### Features
+
+* **form:** validate the schedule before generating it ([#11](https://github.com/diegoxdc99/MedSchedule/issues/11)) ([0dae165](https://github.com/diegoxdc99/MedSchedule/commit/0dae1650e872d7686670c8d6832dbb21268125b7))
+
+# [1.4.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.3.0...v1.4.0) (2026-12-25)
+
+### Features
+
+* **calendar:** export the events in the active language ([#10](https://github.com/diegoxdc99/MedSchedule/issues/10)) ([1a53f55](https://github.com/diegoxdc99/MedSchedule/commit/1a53f55a25395875a51804699f85e9b4c6ba91b5))
+
+# [1.3.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.2.0...v1.3.0) (2026-12-25)
+
+### Features
+
+* **ui:** show the language switch on mobile ([#9](https://github.com/diegoxdc99/MedSchedule/issues/9)) ([6c4204e](https://github.com/diegoxdc99/MedSchedule/commit/6c4204efb038082d02df185f5115c851ef816ddd))
+
 # [1.2.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.1.2...v1.2.0) (2026-12-25)
 
 ### Bug Fixes
