@@ -1,3 +1,9 @@
+# [1.8.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.7.0...v1.8.0) (2026-12-25)
+
+### Features
+
+* **ui:** redesign around the next dose ([#14](https://github.com/diegoxdc99/MedSchedule/issues/14)) ([3fa5224](https://github.com/diegoxdc99/MedSchedule/commit/3fa52244c1479e880c225794b3067a26040a2651))
+
 # [1.7.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.6.0...v1.7.0) (2026-12-25)
 
 ### Features
