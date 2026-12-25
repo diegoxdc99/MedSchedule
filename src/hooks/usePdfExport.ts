@@ -1,7 +1,4 @@
 import { useState } from 'react'
-import { jsPDF } from 'jspdf'
-import html2canvas from 'html2canvas'
-
 
 export const usePdfExport = () => {
     const [isGenerating, setIsGenerating] = useState(false)
@@ -11,6 +8,12 @@ export const usePdfExport = () => {
         setIsGenerating(true)
         setError(null)
         try {
+            // Loaded on demand: these libraries are larger than the rest of the app
+            const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+                import('jspdf'),
+                import('html2canvas'),
+            ])
+
             // Find all page sheets
             const pages = element.querySelectorAll('.print-sheet') as NodeListOf<HTMLElement>
 

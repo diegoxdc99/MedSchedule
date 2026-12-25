@@ -18,11 +18,8 @@ vi.mock('react-i18next', () => ({
             }
             return map[key] ?? key
         },
+        i18n: { changeLanguage: mockChangeLanguage },
     }),
-}))
-
-vi.mock('../i18n', () => ({
-    default: { changeLanguage: mockChangeLanguage },
 }))
 
 let storeState: {
@@ -72,10 +69,11 @@ describe('Navbar', () => {
         expect(screen.getByTestId('lang-es')).toBeInTheDocument()
     })
 
-    it('should call setLanguage when language button clicked', () => {
+    it.each(['en', 'es'])('should switch the language to %s', (language) => {
         render(<Navbar />)
-        fireEvent.click(screen.getByTestId('lang-es'))
-        expect(mockSetLanguage).toHaveBeenCalledWith('es')
+        fireEvent.click(screen.getByTestId(`lang-${language}`))
+        expect(mockSetLanguage).toHaveBeenCalledWith(language)
+        expect(mockChangeLanguage).toHaveBeenCalledWith(language)
     })
 
     it('should render time format toggle', () => {

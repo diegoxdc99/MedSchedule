@@ -2,14 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 
 export default function Navbar() {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
     const { theme, setTheme, use24h, setUse24h, language, setLanguage } = useScheduleStore()
 
     const handleLanguage = (lang: 'en' | 'es') => {
         setLanguage(lang)
-        import('../i18n').then(({ default: i18n }) => {
-            i18n.changeLanguage(lang)
-        })
+        i18n.changeLanguage(lang)
     }
 
     return (
