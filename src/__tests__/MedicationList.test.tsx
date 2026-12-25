@@ -14,8 +14,19 @@ describe('MedicationList', () => {
 
     it('should show the frequency and progress of each medication', () => {
         render(<MedicationList medications={medications} />)
-        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours · 1/3 taken')
-        expect(screen.getByTestId('medication-med-2')).toHaveTextContent('Every 1 hour · 0/3 taken')
+        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours, 1 of 3 taken')
+        expect(screen.getByTestId('medication-med-2')).toHaveTextContent('Every hour, 0 of 3 taken')
+    })
+
+    it('should draw one capsule per dose, or a bar when there are many', () => {
+        const long = buildMedications({ name: 'Long', durationValue: 43 })
+        const { container, rerender } = render(<MedicationList medications={medications} />)
+        expect(container.querySelectorAll('li:first-child .h-4')).toHaveLength(3)
+        expect(container.querySelectorAll('li:first-child .h-4.border-transparent')).toHaveLength(1)
+
+        rerender(<MedicationList medications={long} />)
+        expect(container.querySelectorAll('.h-4')).toHaveLength(0)
+        expect(container.querySelector('[style*="width"]')).toHaveStyle({ width: '0%' })
     })
 
     it('should start editing a medication', () => {

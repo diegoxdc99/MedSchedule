@@ -20,7 +20,7 @@ A modern, production-ready web application for generating, tracking, and exporti
 - **🌙 Dark/Light Theme**: First-class dark mode support with system preference detection.
 - **🌍 Internationalization**: Fully localized in English and Spanish.
 - **⏰ Flexible Time Formats**: Toggle seamlessly between 12h/24h time display.
-- **🎨 Modern UI**: Built with Glassmorphism design principles, smooth animations, and responsive layout.
+- **👀 Readable by Design**: The next dose comes first, doses are grouped by day, and the typeface is made for low vision.
 
 ## 🚀 Quick Start
 

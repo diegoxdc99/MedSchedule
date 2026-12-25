@@ -1,382 +1,163 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-/* ─── CRITICAL: Class-based dark mode ─── */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ─── Design Tokens ──────────────────────────────────────────── */
-@theme {
-  --font-display: 'Manrope', sans-serif;
-
-  /* Shadows */
-  --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-  --shadow-glow: 0 0 15px rgba(37, 175, 244, 0.3);
-  --shadow-dark-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.3);
-
-  /* Colors defined via CSS variables for dynamic switching */
-  --color-primary: var(--color-primary);
-  --color-primary-dark: var(--color-primary-dark);
-  --color-primary-light: var(--color-primary-light);
-  --color-background-light: var(--color-background-light);
-  --color-background-dark: var(--color-background-dark);
-  --color-surface-light: var(--color-surface-light);
-  --color-surface-dark: var(--color-surface-dark);
-  --color-text-primary-light: var(--color-text-primary-light);
-  --color-text-secondary-light: var(--color-text-secondary-light);
-  --color-text-primary-dark: var(--color-text-primary-dark);
-  --color-text-secondary-dark: var(--color-text-secondary-dark);
-  --color-border-dark: var(--color-border-dark);
-
-  /* PDF Design Colors */
-  --color-print-primary: #25aff4;
-  --color-print-accent: #e0f2fe;
-  --color-print-text: #1e293b;
-  --color-print-subtext: #64748b;
-  --color-cheerful-blue: #38bdf8;
-  --color-cheerful-bg: #f0f9ff;
-  --color-happy-green: #4ade80;
-
-  /* Font Families */
-  --font-friendly: 'Fredoka', sans-serif;
-}
-
-/* ─── Root Variables ─────────────────────────────────────────── */
+/* Colors come from the logo. Each token has one meaning and changes with the theme. */
 :root {
-  /* Light Theme (from code-claro.html) */
-  --color-primary: #25aff4;
-  --color-primary-dark: #0a95dd;
-  --color-primary-light: #dcf2fe;
-
-  --color-background-light: #f5f7f8;
-  /* Main BG for Light */
-  --color-background-dark: #101c22;
-  /* Unused in light, but defined */
-
-  --color-surface-light: #ffffff;
-  --color-surface-dark: #1a2a32;
-
-  --color-text-primary-light: #1e293b;
-  --color-text-secondary-light: #64748b;
-  --color-text-primary-dark: #f1f5f9;
-  --color-text-secondary-dark: #94a3b8;
-
-  --color-border-dark: #334155;
+  --page: #eaeff3;
+  --surface: #ffffff;
+  --sunken: #f4f7f9;
+  --line: #d3dde4;
+  --control-line: #7d909e;
+  --ink: #102a3b;
+  --muted: #526777;
+  --primary: #0369a1;
+  --primary-hover: #075985;
+  --on-primary: #ffffff;
+  --band: #0c4a6e;
+  --taken: #1b7a4b;
+  --missed: #9a4a06;
+  --danger: #b42318;
+  color-scheme: light;
 }
 
 .dark {
-  /* Dark Theme (from code-oscuro.html) */
-  --color-primary: #3b82f6;
-  /* Blue instead of Cyan */
-  --color-primary-dark: #2563eb;
-  --color-primary-light: #eff6ff;
-
-  --color-background-light: #f5f7f8;
-  /* Kept for reference */
-  --color-background-dark: #0f172a;
-  /* Main BG for Dark */
-
-  --color-surface-light: #ffffff;
-  --color-surface-dark: #1e293b;
-
-  /* Text colors remain consistent but verified */
-  --color-text-primary-light: #1e293b;
-  --color-text-secondary-light: #64748b;
-  --color-text-primary-dark: #f1f5f9;
-  --color-text-secondary-dark: #94a3b8;
-}
-
-/* ─── Base Layout ────────────────────────────────────────────── */
-html,
-body {
-  height: 100%;
-  width: 100%;
-}
-
-body {
-  font-family: var(--font-display);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: var(--color-background-light);
-  color: var(--color-text-primary-light);
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-.dark body {
-  background-color: var(--color-background-dark);
-  color: var(--color-text-primary-dark);
-}
-
-#root {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* ─── Official Forms Plugin Emulation ────────────────────────── */
-/* Replicates the exact styles from @tailwindcss/forms */
-
-[type='text'],
-[type='email'],
-[type='url'],
-[type='password'],
-[type='number'],
-[type='date'],
-[type='datetime-local'],
-[type='month'],
-[type='search'],
-[type='tel'],
-[type='time'],
-[type='week'],
-[multiple],
-textarea,
-select {
-  appearance: none;
-  background-color: #fff;
-  border-color: #6b7280;
-  border-width: 1px;
-  border-radius: 0.5rem;
-  padding-top: 0.75rem;
-  padding-right: 1rem;
-  padding-bottom: 0.75rem;
-  padding-left: 1rem;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  --tw-shadow: 0 0 #0000;
-}
-
-[type='text']:focus,
-[type='email']:focus,
-[type='url']:focus,
-[type='password']:focus,
-[type='number']:focus,
-[type='date']:focus,
-[type='datetime-local']:focus,
-[type='month']:focus,
-[type='search']:focus,
-[type='tel']:focus,
-[type='time']:focus,
-[type='week']:focus,
-[multiple]:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  --tw-ring-inset: var(--tw-empty,
-      /*!*/
-      /*!*/
-    );
-  --tw-ring-offset-width: 0px;
-  --tw-ring-offset-color: #fff;
-  --tw-ring-color: var(--color-primary);
-  /* Uses theme color */
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  border-color: var(--color-primary);
-}
-
-/* Dark mode overrides for inputs */
-.dark [type='text'],
-.dark [type='number'],
-.dark [type='date'],
-.dark [type='time'] {
-  background-color: rgba(30, 41, 59, 0.5);
-  /* slightly transparent slate-800 */
-  border-color: #475569;
-  color: #f1f5f9;
+  --page: #0c1820;
+  --surface: #14242f;
+  --sunken: #1a2d3a;
+  --line: #2b404e;
+  --control-line: #6f8797;
+  --ink: #e4edf3;
+  --muted: #a0b3c0;
+  --primary: #6cc0ee;
+  --primary-hover: #93d1f4;
+  --on-primary: #0c1820;
+  --band: #0f3f5c;
+  --taken: #5cc791;
+  --missed: #f0a860;
+  --danger: #ff9b8f;
   color-scheme: dark;
 }
 
-:root input[aria-invalid='true'] {
-  border-color: #ef4444;
+@theme inline {
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-friendly: 'Fredoka', sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-control-line: var(--control-line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-band: var(--band);
+  --color-taken: var(--taken);
+  --color-missed: var(--missed);
+  --color-danger: var(--danger);
 }
 
-/* Radio Buttons */
-[type='radio'] {
-  appearance: none;
-  padding: 0;
-  print-color-adjust: exact;
-  display: inline-block;
-  vertical-align: middle;
-  background-origin: border-box;
-  user-select: none;
-  flex-shrink: 0;
-  height: 1rem;
-  width: 1rem;
-  color: var(--color-primary);
-  background-color: #fff;
-  border-color: #6b7280;
-  border-width: 1px;
-  border-radius: 100%;
+@layer base {
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  [type='checkbox'] {
+    accent-color: var(--taken);
+  }
 }
 
-[type='radio']:checked {
-  border-color: transparent;
-  background-color: currentColor;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
+@layer components {
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--control-line);
+    border-radius: 0.375rem;
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  .field:is([type='date'], [type='time']) {
+    padding-inline: 0.5rem;
+  }
+
+  .field::placeholder {
+    color: var(--muted);
+  }
+
+  .field[aria-invalid='true'] {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--control-line);
+    border-radius: 0.375rem;
+    font-weight: 600;
+  }
+
+  .btn:hover:not(:disabled) {
+    background-color: var(--sunken);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    border-color: var(--primary-hover);
+    background-color: var(--primary-hover);
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.375rem;
+    color: var(--muted);
+  }
+
+  .icon-btn:hover {
+    background-color: var(--sunken);
+    color: var(--ink);
+  }
 }
 
-[type='radio']:focus {
-  outline: 2px solid transparent;
-  outline-offset: 2px;
-  --tw-ring-inset: var(--tw-empty,
-      /*!*/
-      /*!*/
-    );
-  --tw-ring-offset-width: 2px;
-  --tw-ring-offset-color: #fff;
-  --tw-ring-color: var(--color-primary);
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-
-.dark [type='radio'] {
-  border-color: #64748b;
-  background-color: transparent;
-  color: var(--color-primary);
-}
-
-/* ─── Checkbox (custom styles for this app) ─── */
-[type='checkbox'] {
-  appearance: none;
-  padding: 0;
-  print-color-adjust: exact;
-  display: inline-block;
-  vertical-align: middle;
-  background-origin: border-box;
-  user-select: none;
-  flex-shrink: 0;
-  height: 1.25rem;
-  width: 1.25rem;
-  color: var(--color-primary);
-  background-color: #fff;
-  border-color: #cbd5e1;
-  border-width: 2px;
-  border-radius: 0.375rem;
-}
-
-[type='checkbox']:checked {
-  border-color: transparent;
-  background-color: currentColor;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
-}
-
-.dark [type='checkbox'] {
-  background-color: #1e293b;
-  border-color: #475569;
-}
-
-/* ─── Scrollbar ──────────────────────────────────────────────── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-/* ─── Print Styles ───────────────────────────────────────────── */
 @media print {
   .no-print {
     display: none !important;
   }
-
-  .print-full-width {
-    width: 100% !important;
-    max-width: none !important;
-    flex: 1 1 100% !important;
-  }
-
-  body {
-    background: white !important;
-    color: black !important;
-  }
 }
 
-/* ─── Animations ─────────────────────────────────────────────── */
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse-soft {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.7;
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.4s ease-out forwards;
-}
-
-.animate-shimmer {
-  animation: shimmer 1.8s ease-in-out infinite;
-}
-
-.animate-pulse-soft {
-  animation: pulse-soft 2s ease-in-out infinite;
-}
-
-/* ─── Toggle Switch ──────────────────────────────────────────── */
-.toggle-checkbox {
-  right: auto;
-  left: 0;
-  transition: all 0.3s ease;
-}
-
-.toggle-checkbox:checked {
-  right: 0;
-  left: auto;
-}
-/* ─── PDF Export ─────────────────────────────────────────────── */
 /* html2canvas measures text baselines with an <img> it adds to a <div> in the body.
    Tailwind makes images block-level, which shifts all the exported text down. */
 body > div > img {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
@@ -6,12 +6,17 @@ import { formatEstimatedEnd } from '../utils/dateFormat'
 import { countAllDoses, countTaken, hasMedicationNamed, hasSameSchedule } from '../utils/medications'
 import { type ScheduleErrors, type ScheduleField, MAX_INTERVAL_HOURS, validateSchedule } from '../utils/scheduleValidation'
 import FieldError from './FieldError'
+import SegmentedControl from './SegmentedControl'
 
 const fieldId = (field: ScheduleField) => `config-${field}`
 const errorId = (field: ScheduleField) => `${fieldId(field)}-error`
 
 // An emptied number input is kept as NaN, so it is not shown as 0
 const toInputValue = (value: number) => (Number.isNaN(value) ? '' : value)
+
+const COMMON_INTERVALS = [4, 6, 8, 12, 24]
+
+const LABEL_CLS = 'mb-1 block text-sm font-semibold'
 
 export default function ConfigPanel() {
     const { t } = useTranslation()
@@ -71,248 +76,187 @@ export default function ConfigPanel() {
         const isRepeated = !editing && hasMedicationNamed(medications, medicationName)
         if (isRepeated && !window.confirm(t('config.repeatedConfirm', { name: medicationName.trim() }))) return
         saveMedication()
+        setIsOpen(false)
+    }
+
+    const handleCancel = () => {
+        if (editing) cancelEdit()
+        setIsOpen(false)
     }
 
     let submitLabel = t('config.generateSchedule')
     if (editing) submitLabel = t('config.saveChanges')
     else if (medications.length > 0) submitLabel = t('config.addMedication')
 
-    // On small screens the form is above the list, out of view
+    // On small screens the form is above the schedule, so it is folded once there is one
+    const [isOpen, setIsOpen] = useState(false)
+    const isFolded = medications.length > 0 && !editing && !isOpen
+
     useEffect(() => {
         if (editingId) document.getElementById(fieldId('medicationName'))?.focus()
     }, [editingId])
 
     return (
-        <section className="lg:col-span-4 flex flex-col gap-6 no-print">
-            <div className="bg-white/80 dark:bg-surface-dark/60 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-soft dark:shadow-dark-soft rounded-xl p-6 lg:p-8 flex flex-col gap-8 transition-colors duration-300">
-                {/* Header */}
-                <div>
-                    <h2 className="text-2xl font-bold mb-2 text-slate-900 dark:text-white">
-                        {t('config.heading')}
-                    </h2>
-                    <p className="text-text-secondary-light dark:text-text-secondary-dark text-sm">
-                        {t('config.description')}
-                    </p>
-                </div>
+        <section className="self-start rounded-lg border border-line bg-surface no-print lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+            {isFolded && (
+                <button
+                    type="button"
+                    onClick={() => setIsOpen(true)}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 font-semibold text-primary lg:hidden"
+                    data-testid="open-form"
+                >
+                    <span aria-hidden="true" className="material-icons-round">add</span>
+                    {t('config.newMedication')}
+                </button>
+            )}
 
-                <div className="space-y-6">
-                    {/* Section 1: Patient & Drug */}
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 text-primary dark:text-blue-400 flex items-center justify-center text-xs font-bold">
-                                1
-                            </span>
-                            <h3 className="text-sm font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
-                                {t('config.sectionPatient')}
-                            </h3>
-                        </div>
+            <div className={`p-4 sm:p-6 lg:block ${isFolded ? 'hidden' : ''}`}>
+                <h2 className="mb-5 text-xl font-bold">
+                    {editing ? t('config.editMedication') : t('config.newMedication')}
+                </h2>
 
+                <div className="space-y-4">
+                    <div>
+                        <label htmlFor={fieldId('medicationName')} className={LABEL_CLS}>{t('config.medicationName')}</label>
+                        <input
+                            type="text"
+                            value={medicationName}
+                            onChange={(e) => setMedicationName(e.target.value)}
+                            placeholder={t('config.medicationPlaceholder')}
+                            className="field"
+                            {...fieldProps('medicationName')}
+                            data-testid="medication-name"
+                        />
+                        <FieldError id={errorId('medicationName')} messageKey={errors.medicationName} />
+                    </div>
+
+                    <div>
+                        <label htmlFor="config-patientName" className={LABEL_CLS}>
+                            {t('config.patientName')}{' '}
+                            <span className="font-normal text-muted">{t('config.patientOptional')}</span>
+                        </label>
+                        <input
+                            type="text"
+                            value={patientName}
+                            onChange={(e) => setPatientName(e.target.value)}
+                            placeholder={t('config.patientPlaceholder')}
+                            className="field"
+                            id="config-patientName"
+                            data-testid="patient-name"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label htmlFor={fieldId('medicationName')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
-                                {t('config.medicationName')}
-                            </label>
+                            <label htmlFor={fieldId('startDate')} className={LABEL_CLS}>{t('config.startDate')}</label>
                             <input
-                                type="text"
-                                value={medicationName}
-                                onChange={(e) => setMedicationName(e.target.value)}
-                                placeholder={t('config.medicationPlaceholder')}
-                                className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 placeholder-slate-400 dark:placeholder-slate-500"
-                                {...fieldProps('medicationName')}
-                                data-testid="medication-name"
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="field"
+                                {...fieldProps('startDate')}
+                                data-testid="start-date"
                             />
-                            <FieldError id={errorId('medicationName')} messageKey={errors.medicationName} />
+                            <FieldError id={errorId('startDate')} messageKey={errors.startDate} />
                         </div>
-
                         <div>
-                            <label htmlFor="config-patientName" className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
-                                {t('config.patientName')}{' '}
-                                <span className="normal-case opacity-50 font-normal">{t('config.patientOptional')}</span>
-                            </label>
+                            <label htmlFor={fieldId('startTime')} className={LABEL_CLS}>{t('config.startTime')}</label>
                             <input
-                                type="text"
-                                value={patientName}
-                                onChange={(e) => setPatientName(e.target.value)}
-                                placeholder={t('config.patientPlaceholder')}
-                                className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 placeholder-slate-400 dark:placeholder-slate-500"
-                                id="config-patientName"
-                                data-testid="patient-name"
+                                type="time"
+                                value={startTime}
+                                onChange={(e) => setStartTime(e.target.value)}
+                                className="field"
+                                {...fieldProps('startTime')}
+                                data-testid="start-time"
                             />
+                            <FieldError id={errorId('startTime')} messageKey={errors.startTime} />
                         </div>
                     </div>
 
-                    {/* Divider */}
-                    <div className="h-px bg-slate-100 dark:bg-slate-700" />
-
-                    {/* Section 2: Frequency */}
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 text-primary dark:text-blue-400 flex items-center justify-center text-xs font-bold">
-                                2
-                            </span>
-                            <h3 className="text-sm font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
-                                {t('config.sectionFrequency')}
-                            </h3>
+                    <div>
+                        <label htmlFor={fieldId('intervalHours')} className={LABEL_CLS}>{t('config.repeatEvery')}</label>
+                        <div className="flex gap-2">
+                            <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                max={MAX_INTERVAL_HOURS}
+                                value={toInputValue(intervalHours)}
+                                onChange={(e) => setIntervalHours(e.target.valueAsNumber)}
+                                className="field min-w-0"
+                                {...fieldProps('intervalHours')}
+                                data-testid="interval-hours"
+                            />
+                            {COMMON_INTERVALS.map((hours) => (
+                                <button
+                                    key={hours}
+                                    type="button"
+                                    onClick={() => setIntervalHours(hours)}
+                                    aria-pressed={hours === intervalHours}
+                                    aria-label={t('schedule.everyHours', { count: hours })}
+                                    className="min-w-9 shrink-0 rounded-md border border-line text-sm font-semibold text-muted hover:text-ink aria-pressed:border-primary aria-pressed:text-primary"
+                                    data-testid={`interval-${hours}`}
+                                >
+                                    {hours}
+                                </button>
+                            ))}
                         </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label htmlFor={fieldId('startDate')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
-                                    {t('config.startDate')}
-                                </label>
-                                <input
-                                    type="date"
-                                    value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 dark:[color-scheme:dark]"
-                                    {...fieldProps('startDate')}
-                                    data-testid="start-date"
-                                />
-                                <FieldError id={errorId('startDate')} messageKey={errors.startDate} />
-                            </div>
-                            <div>
-                                <label htmlFor={fieldId('startTime')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
-                                    {t('config.startTime')}
-                                </label>
-                                <input
-                                    type="time"
-                                    value={startTime}
-                                    onChange={(e) => setStartTime(e.target.value)}
-                                    className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200 dark:[color-scheme:dark]"
-                                    {...fieldProps('startTime')}
-                                    data-testid="start-time"
-                                />
-                                <FieldError id={errorId('startTime')} messageKey={errors.startTime} />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label htmlFor={fieldId('intervalHours')} className="block text-xs font-bold text-text-secondary-light dark:text-text-secondary-dark uppercase tracking-wide mb-2">
-                                {t('config.repeatEvery')}
-                            </label>
-                            <div className="flex rounded-lg shadow-sm">
-                                <div className="relative flex-grow focus-within:z-10">
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        step="any"
-                                        max={MAX_INTERVAL_HOURS}
-                                        value={toInputValue(intervalHours)}
-                                        onChange={(e) => setIntervalHours(e.target.valueAsNumber)}
-                                        placeholder="e.g. 8"
-                                        className="block w-full rounded-none rounded-l-lg border border-r-0 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 py-3 pl-4 pr-3 text-sm font-medium text-text-primary-light dark:text-text-primary-dark focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200"
-                                        {...fieldProps('intervalHours')}
-                                        data-testid="interval-hours"
-                                    />
-                                </div>
-                                <div className="relative flex items-center justify-center bg-slate-50 dark:bg-slate-800/80 border border-l-0 border-slate-200 dark:border-slate-600 rounded-r-lg px-4 py-3 min-w-[4rem]">
-                                    <span className="text-xs font-bold uppercase tracking-wide text-text-secondary-light dark:text-slate-400">
-                                        {t('config.hoursUnit')}
-                                    </span>
-                                </div>
-                            </div>
-                            <FieldError id={errorId('intervalHours')} messageKey={errors.intervalHours} />
-                        </div>
+                        <FieldError id={errorId('intervalHours')} messageKey={errors.intervalHours} />
                     </div>
 
-                    {/* Divider */}
-                    <div className="h-px bg-slate-100 dark:bg-slate-700" />
-
-                    {/* Section 3: Duration */}
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <span className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 text-primary dark:text-blue-400 flex items-center justify-center text-xs font-bold">
-                                3
-                            </span>
-                            <h3 className="text-sm font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
-                                {t('config.sectionDuration')}
-                            </h3>
+                    <div>
+                        <label htmlFor={fieldId('durationValue')} className={LABEL_CLS}>{t('config.duration')}</label>
+                        <div className="flex gap-2">
+                            <input
+                                type="number"
+                                min={1}
+                                value={toInputValue(durationValue)}
+                                onChange={(e) => setDurationValue(e.target.valueAsNumber)}
+                                className="field min-w-0"
+                                {...fieldProps('durationValue')}
+                                data-testid="duration-value"
+                            />
+                            <SegmentedControl
+                                label={t('config.durationUnit')}
+                                options={[
+                                    { value: 'days', label: t('config.days') },
+                                    { value: 'quantity', label: t('config.doses') },
+                                ]}
+                                value={durationType}
+                                onChange={setDurationType}
+                                testId="duration"
+                                className="shrink-0"
+                            />
                         </div>
-
-                        <div className="bg-primary/5 dark:bg-blue-500/10 rounded-lg p-4 border border-primary/10 dark:border-blue-500/20">
-                            <div className="flex gap-4 mb-4">
-                                <label className="flex items-center gap-2 cursor-pointer group">
-                                    <input
-                                        type="radio"
-                                        name="duration-type"
-                                        checked={durationType === 'days'}
-                                        onChange={() => setDurationType('days')}
-                                        className="text-primary focus:ring-primary bg-transparent border-slate-300 dark:border-slate-500"
-                                        data-testid="duration-days"
-                                    />
-                                    <span className="text-sm font-medium group-hover:text-primary transition-colors">
-                                        {t('config.byDays')}
-                                    </span>
-                                </label>
-                                <label className="flex items-center gap-2 cursor-pointer group">
-                                    <input
-                                        type="radio"
-                                        name="duration-type"
-                                        checked={durationType === 'quantity'}
-                                        onChange={() => setDurationType('quantity')}
-                                        className="text-primary focus:ring-primary bg-transparent border-slate-300 dark:border-slate-500"
-                                        data-testid="duration-quantity"
-                                    />
-                                    <span className="text-sm font-medium group-hover:text-primary transition-colors">
-                                        {t('config.byQuantity')}
-                                    </span>
-                                </label>
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <input
-                                    type="number"
-                                    min={1}
-                                    value={toInputValue(durationValue)}
-                                    onChange={(e) => setDurationValue(e.target.valueAsNumber)}
-                                    className="w-24 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/50 px-4 py-3 text-center text-lg font-bold text-primary dark:text-blue-400 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all duration-200"
-                                    {...fieldProps('durationValue')}
-                                    aria-label={durationType === 'days' ? t('config.daysTotal') : t('config.dosesTotal')}
-                                    data-testid="duration-value"
-                                />
-                                <span className="text-sm font-medium text-text-secondary-light dark:text-text-secondary-dark">
-                                    {durationType === 'days' ? t('config.daysTotal') : t('config.dosesTotal')}
-                                </span>
-                            </div>
-                            <FieldError id={errorId('durationValue')} messageKey={errors.durationValue} />
-                        </div>
+                        <FieldError id={errorId('durationValue')} messageKey={errors.durationValue} />
                     </div>
                 </div>
 
-                {/* Generate Button */}
-                <div className="mt-auto pt-4">
+                <button
+                    type="button"
+                    onClick={handleSubmit}
+                    className="btn btn-primary mt-6 w-full"
+                    data-testid="generate-btn"
+                >
+                    {submitLabel}
+                </button>
+
+                {(editing || isOpen) && (
                     <button
-                        onClick={handleSubmit}
-                        className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-lg shadow-lg shadow-primary/30 hover:shadow-primary/40 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2 group relative overflow-hidden"
-                        data-testid="generate-btn"
+                        type="button"
+                        onClick={handleCancel}
+                        className={`btn mt-2 w-full ${editing ? '' : 'lg:hidden'}`}
+                        data-testid="cancel-edit"
                     >
-                        <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
-                        <span className="material-icons-round">auto_awesome</span>
-                        {submitLabel}
+                        {t('config.cancelEdit')}
                     </button>
+                )}
 
-                    {editing && (
-                        <button
-                            type="button"
-                            onClick={cancelEdit}
-                            className="w-full mt-3 py-2.5 px-6 rounded-lg border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-                            data-testid="cancel-edit"
-                        >
-                            {t('config.cancelEdit')}
-                        </button>
-                    )}
-
-                    {estimatedEnd && (
-                        <div className="mt-4 flex items-center justify-center gap-2 text-xs text-text-secondary-light dark:text-text-secondary-dark animate-fade-in-up">
-                            <span className="material-icons-round text-sm">info</span>
-                            <span>
-                                {t('config.estimatedEnd')}:{' '}
-                                <strong className="text-primary dark:text-blue-400">
-                                    {formatEstimatedEnd(estimatedEnd, language, use24h)}
-                                </strong>
-                            </span>
-                        </div>
-                    )}
-                </div>
+                {estimatedEnd && (
+                    <p className="mt-3 text-sm text-muted">
+                        {t('config.estimatedEnd', { date: formatEstimatedEnd(estimatedEnd, language, use24h) })}
+                    </p>
+                )}
             </div>
         </section>
     )

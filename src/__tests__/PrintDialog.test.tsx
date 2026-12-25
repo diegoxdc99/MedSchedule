@@ -58,9 +58,21 @@ describe('PrintDialog', () => {
         render(
             <PrintDialog open={true} onClose={vi.fn()} onExport={onExport} />
         )
-        fireEvent.click(screen.getByTestId('pdf-2col'))
+        fireEvent.click(screen.getByTestId('pdf-columns-2'))
         fireEvent.click(screen.getByTestId('pdf-export'))
         expect(onExport).toHaveBeenCalledWith(2)
+    })
+
+    it('should focus the export button and close with Escape', () => {
+        const onClose = vi.fn()
+        render(<PrintDialog open={true} onClose={onClose} onExport={vi.fn()} />)
+        expect(screen.getByRole('dialog', { name: 'PDF Export Options' })).toBeInTheDocument()
+        expect(screen.getByTestId('pdf-export')).toHaveFocus()
+
+        fireEvent.keyDown(document, { key: 'a' })
+        expect(onClose).not.toHaveBeenCalled()
+        fireEvent.keyDown(document, { key: 'Escape' })
+        expect(onClose).toHaveBeenCalledTimes(1)
     })
 
     it('should close when clicking overlay', () => {

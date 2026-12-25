@@ -1,3 +1,4 @@
+import { startOfDay } from 'date-fns'
 import { type Dose, type ScheduleInput, generateSchedule, getNextDoseId, removeDoseById } from './doseCalculator'
 
 /** A medication with the settings that generated its doses, sorted by time. */
@@ -82,4 +83,36 @@ export function getTimeline(medications: Medication[]): TimelineEntry[] {
             medication.doses.map((dose) => ({ medication, medicationIndex, dose }))
         )
         .sort((a, b) => a.dose.dateTime.getTime() - b.dose.dateTime.getTime())
+}
+
+export interface TimelineDay {
+    /** Local midnight, in milliseconds */
+    key: number
+    date: Date
+    entries: TimelineEntry[]
+}
+
+export function groupByDay(timeline: TimelineEntry[]): TimelineDay[] {
+    const days: TimelineDay[] = []
+    for (const entry of timeline) {
+        const date = startOfDay(entry.dose.dateTime)
+        const last = days[days.length - 1]
+        if (last?.key === date.getTime()) last.entries.push(entry)
+        else days.push({ key: date.getTime(), date, entries: [entry] })
+    }
+    return days
+}
+
+// A dose can still be taken a while after its time
+const GRACE_MS = 60 * 60 * 1000
+
+export function isMissed(dose: Dose, now: Date): boolean {
+    return !dose.taken && dose.dateTime.getTime() < now.getTime() - GRACE_MS
+}
+
+export function getNextDose(timeline: TimelineEntry[], now: Date): { next?: TimelineEntry; missedCount: number } {
+    return {
+        next: timeline.find(({ dose }) => !dose.taken && !isMissed(dose, now)),
+        missedCount: timeline.filter(({ dose }) => isMissed(dose, now)).length,
+    }
 }

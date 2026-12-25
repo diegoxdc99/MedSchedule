@@ -27,9 +27,8 @@ describe('ScheduleTable', () => {
 
     it('should show the patient, the medication and its doses', () => {
         render(<ScheduleTable />)
-        expect(screen.getByRole('heading', { name: 'Medication Schedule' })).toBeInTheDocument()
-        expect(within(screen.getByTestId('schedule-header')).getByText('John')).toBeInTheDocument()
-        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours · 0/3 taken')
+        expect(screen.getByRole('heading', { name: 'Schedule for John' })).toBeInTheDocument()
+        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours, 0 of 3 taken')
         expect(rows()).toHaveLength(3)
     })
 
@@ -46,6 +45,19 @@ describe('ScheduleTable', () => {
         expect(rows().map((row) => /Amoxicillin|Ibuprofen/.exec(row.textContent)?.[0])).toEqual([
             'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen',
         ])
+    })
+
+    it('should group the doses by day', () => {
+        vi.useFakeTimers({ now: new Date(2024, 0, 15, 12), toFake: ['Date'] })
+        useScheduleStore.setState({ medications: buildMedications({ name: 'Amoxicillin', durationValue: 6 }) })
+        render(<ScheduleTable />)
+        const days = screen.getAllByRole('heading', { level: 3 })
+        expect(days.map((day) => day.textContent)).toEqual([
+            'Today, Monday, January 15', 'Tomorrow, Tuesday, January 16', 'Wednesday, January 17',
+        ])
+        click('dose-checkbox-med-1-1')
+        expect(screen.getByRole('region', { name: /Today/ })).toHaveTextContent('1 of 2 taken')
+        vi.useRealTimers()
     })
 
     it('should not offer to remove the last dose of an unnamed medication', () => {
@@ -96,7 +108,7 @@ describe('ScheduleTable', () => {
         expect(store().medications).toHaveLength(0)
         expect(screen.getByTestId('clear-schedule')).toBeDisabled()
         expect(screen.queryByTestId('medication-list')).not.toBeInTheDocument()
-        expect(screen.getByTestId('dose-list')).toHaveTextContent('Define the medication parameters')
+        expect(screen.getByTestId('dose-list')).toHaveTextContent('There are no medications yet')
     })
 
     it.each([
@@ -106,7 +118,7 @@ describe('ScheduleTable', () => {
         useScheduleStore.setState({ medications: buildMedications(...items) })
         render(<ScheduleTable />)
         click('print-pdf-btn')
-        click('pdf-2col')
+        click('pdf-columns-2')
         click('pdf-export')
 
         expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
@@ -137,6 +149,6 @@ describe('ScheduleTable', () => {
     it('should show the PDF error', () => {
         pdfState.error = 'Canvas failed'
         render(<ScheduleTable />)
-        expect(screen.getByText('Canvas failed')).toBeInTheDocument()
+        expect(screen.getByRole('alert')).toHaveTextContent('The PDF could not be created: Canvas failed')
     })
 })

@@ -11,7 +11,7 @@ export default function FieldError({ id, messageKey }: FieldErrorProps) {
     if (!messageKey) return null
 
     return (
-        <p id={id} role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+        <p id={id} role="alert" className="mt-1.5 text-sm font-medium text-danger">
             {t(messageKey, { maxDoses: MAX_DOSES, maxHours: MAX_INTERVAL_HOURS })}
         </p>
     )

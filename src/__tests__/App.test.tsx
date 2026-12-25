@@ -1,75 +1,28 @@
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
 import App from '../App'
-
-vi.mock('../i18n', () => ({ default: {} }))
-
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string) => {
-            const map: Record<string, string> = {
-                'app.title': 'MedSchedule',
-                'app.titleAccent': 'Pro',
-                'nav.timeFormat12': '12h',
-                'nav.timeFormat24': '24h',
-                'config.heading': 'Configure Schedule',
-                'config.description': 'Define params.',
-                'config.sectionPatient': 'Patient & Drug',
-                'config.sectionFrequency': 'Frequency',
-                'config.sectionDuration': 'Duration',
-                'config.medicationName': 'Medication Name',
-                'config.medicationPlaceholder': 'e.g. Med',
-                'config.patientName': 'Patient Name',
-                'config.patientOptional': '(Optional)',
-                'config.patientPlaceholder': 'e.g. Name',
-                'config.startDate': 'Start Date',
-                'config.startTime': 'Start Time',
-                'config.repeatEvery': 'Repeat Every',
-                'config.hoursUnit': 'Hours',
-                'config.byDays': 'By Days',
-                'config.byQuantity': 'By Quantity',
-                'config.daysTotal': 'Days total',
-                'config.dosesTotal': 'Doses total',
-                'config.generateSchedule': 'Generate Schedule',
-                'config.estimatedEnd': 'Estimated End',
-                'schedule.heading': 'Medication Schedule',
-                'schedule.forPatient': 'For:',
-                'schedule.columnNumber': '#',
-                'schedule.columnDate': 'Date',
-                'schedule.columnTime': 'Time',
-                'schedule.columnStatus': 'Status',
-                'schedule.columnActions': 'Actions',
-                'schedule.removeLast': 'Remove Last',
-                'schedule.exportCalendar': 'Export to Calendar',
-                'schedule.printPdf': 'Print / PDF',
-                'schedule.addDose': 'Add Dose',
-            }
-            return map[key] ?? key
-        },
-        i18n: { language: 'en' },
-    }),
-}))
+import { resetSchedule } from '../test/schedule'
 
 describe('App', () => {
-    it('should render the application', () => {
+    beforeEach(() => resetSchedule())
+
+    it('should create a schedule and follow it', () => {
         render(<App />)
-        expect(screen.getByText('MedSchedule')).toBeInTheDocument()
-        expect(screen.getByText('Pro')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'MedSchedule' })).toBeInTheDocument()
+        fireEvent.change(screen.getByLabelText('Medication'), { target: { value: 'Amoxicillin' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Create schedule' }))
+        fireEvent.click(screen.getByTestId('dose-checkbox-med-1-1'))
+        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('1 of 3 taken')
     })
 
-    it('should render navbar', () => {
+    it('should change the language and the theme of the page', () => {
         render(<App />)
-        expect(screen.getByText('12h')).toBeInTheDocument()
-        expect(screen.getByText('24h')).toBeInTheDocument()
-    })
+        expect(document.documentElement.lang).toBe('en')
+        fireEvent.click(screen.getByTestId('lang-es'))
+        expect(document.documentElement.lang).toBe('es')
+        expect(screen.getByRole('button', { name: 'Crear horario' })).toBeInTheDocument()
 
-    it('should render config panel', () => {
-        render(<App />)
-        expect(screen.getByText('Configure Schedule')).toBeInTheDocument()
-    })
-
-    it('should render schedule table', () => {
-        render(<App />)
-        expect(screen.getByText('Medication Schedule')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: 'Usar tema oscuro' }))
+        expect(document.documentElement).toHaveClass('dark')
     })
 })
