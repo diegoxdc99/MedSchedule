@@ -17,6 +17,7 @@ export const ScheduleTable = () => {
         addManualDose,
         clearSchedule,
         intervalHours,
+        use24h,
     } = useScheduleStore()
 
     const [showPrintDialog, setShowPrintDialog] = useState(false)
@@ -65,6 +66,7 @@ export const ScheduleTable = () => {
                     prescriptionDetails={prescriptionDetails}
                     doses={doses}
                     layout={printLayout}
+                    use24h={use24h}
                 />
             </div>
 
@@ -162,7 +164,7 @@ export const ScheduleTable = () => {
                         ) : (
                             <span className="material-icons-round">print</span>
                         )}
-                        <span>{isGeneratingPdf ? 'Generating...' : t('schedule.printPdf')}</span>
+                        <span>{isGeneratingPdf ? t('schedule.generatingPdf') : t('schedule.printPdf')}</span>
                     </button>
                 </div>
             </div>

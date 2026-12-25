@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { format } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 import { type Dose } from '../utils/doseCalculator'
+import { formatTime } from '../utils/dateFormat'
 
 interface PrintTemplateProps {
     patientName: string
@@ -10,6 +11,7 @@ interface PrintTemplateProps {
     prescriptionDetails: string
     doses: Dose[]
     layout: '1-col' | '2-col'
+    use24h: boolean
     rowsPerPage?: number
 }
 
@@ -45,7 +47,7 @@ const AppIcon = () => (
 )
 
 export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
-    ({ patientName, medicationName, prescriptionDetails, doses, layout, rowsPerPage }, ref) => {
+    ({ patientName, medicationName, prescriptionDetails, doses, layout, use24h, rowsPerPage }, ref) => {
         const { t, i18n } = useTranslation()
         const isEs = i18n.language.startsWith('es')
         const dateLocale = isEs ? es : enUS
@@ -71,7 +73,6 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
         }, [rowsPerPage])
 
         const formatDate = (date: Date) => format(date, 'MMM d', { locale: dateLocale })
-        const formatTime = (date: Date) => format(date, 'hh:mm a', { locale: dateLocale })
 
         // Shared column header — mirrors exact column widths used in rows
         const renderColHeader = (innerRef?: React.Ref<HTMLDivElement>) => (
@@ -189,7 +190,7 @@ export const PrintTemplate = forwardRef<HTMLDivElement, PrintTemplateProps>(
                             {formatDate(dose.dateTime)}
                         </div>
                         <div className="flex-1 text-sm font-bold text-[#38bdf8]">
-                            {formatTime(dose.dateTime)}
+                            {formatTime(dose.dateTime, use24h)}
                         </div>
                         <div className="w-10 shrink-0 text-sm font-bold text-[#cbd5e1] text-right tabular-nums">
                             {dose.number.toString().padStart(2, '0')}

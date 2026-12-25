@@ -42,14 +42,17 @@ describe('dateFormat', () => {
 
     describe('formatEstimatedEnd', () => {
         it('should format estimated end date in English', () => {
-            const result = formatEstimatedEnd(date, 'en')
-            expect(result).toContain('Jan')
-            expect(result).toContain('15')
+            const result = formatEstimatedEnd(date, 'en', false)
+            expect(result).toMatch(/^Jan 15, \d{2}:\d{2} (AM|PM)$/)
         })
 
         it('should format estimated end date in Spanish', () => {
-            const result = formatEstimatedEnd(date, 'es')
+            const result = formatEstimatedEnd(date, 'es', false)
             expect(result).toContain('ene')
+        })
+
+        it('should use the 24h format when selected', () => {
+            expect(formatEstimatedEnd(date, 'en', true)).toMatch(/^Jan 15, \d{2}:\d{2}$/)
         })
     })
 })

@@ -44,6 +44,7 @@
         "clear": "Limpiar",
         "clearConfirm": "¿Borrar el horario y todas las tomas registradas? No se puede deshacer.",
         "downloadIcs": "Descargar Calendario",
+        "generatingPdf": "Generando...",
         "printPdf": "Imprimir / PDF",
         "addDose": "Agregar Dosis Manual",
         "legendMorning": "Mañana (5am - 12pm)",

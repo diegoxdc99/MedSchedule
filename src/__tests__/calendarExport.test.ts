@@ -43,6 +43,18 @@ describe('calendarExport', () => {
             expect(ics).toContain('Dose #1')
             expect(ics).toContain('Dose #2')
         })
+
+        it('should escape special characters in user text', () => {
+            const ics = generateIcsContent([makeDose(1, 8)], 'Vitamin B1, B6; B12\\x', 'Ana\nEND:VEVENT')
+            expect(ics).toContain('SUMMARY:💊 Vitamin B1\\, B6\\; B12\\\\x - Dose #1')
+            expect(ics).toContain('Patient: Ana\\nEND:VEVENT\\nDose #1')
+            expect(ics.split('\r\n').filter((line) => line === 'END:VEVENT')).toHaveLength(1)
+        })
+
+        it('should timestamp every event in UTC', () => {
+            const ics = generateIcsContent([makeDose(1, 8), makeDose(2, 16)], 'Med', '')
+            expect(ics.match(/^DTSTAMP:\d{8}T\d{6}Z\r$/gm)).toHaveLength(2)
+        })
     })
 
     describe('downloadIcsFile', () => {

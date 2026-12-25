@@ -1,6 +1,13 @@
 import { type Dose } from './doseCalculator'
 
 /**
+ * Escape user text for ICS values (RFC 5545, section 3.3.11).
+ */
+function escapeIcsText(text: string): string {
+    return text.replace(/[\\;,]/g, '\\$&').replace(/\r\n|\r|\n/g, '\\n')
+}
+
+/**
  * Generate a complete ICS file content for all doses.
  */
 export function generateIcsContent(
@@ -8,25 +15,30 @@ export function generateIcsContent(
     medicationName: string,
     patientName: string
 ): string {
+    const medication = escapeIcsText(medicationName)
+    const patient = escapeIcsText(patientName)
+    const createdAt = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`
+
     const events = doses.map((dose) => {
         const start = formatIcsDate(dose.dateTime)
         const end = formatIcsDate(new Date(dose.dateTime.getTime() + 15 * 60 * 1000))
-        const description = patientName
-            ? `Medication: ${medicationName}\\nPatient: ${patientName}\\nDose #${dose.number}`
-            : `Medication: ${medicationName}\\nDose #${dose.number}`
+        const description = patient
+            ? `Medication: ${medication}\\nPatient: ${patient}\\nDose #${dose.number}`
+            : `Medication: ${medication}\\nDose #${dose.number}`
 
         return [
             'BEGIN:VEVENT',
+            `DTSTAMP:${createdAt}`,
             `DTSTART:${start}`,
             `DTEND:${end}`,
-            `SUMMARY:💊 ${medicationName} - Dose #${dose.number}`,
+            `SUMMARY:💊 ${medication} - Dose #${dose.number}`,
             `DESCRIPTION:${description}`,
             `UID:medschedule-${dose.id}-${Date.now()}@medschedule`,
             'STATUS:CONFIRMED',
             `BEGIN:VALARM`,
             `TRIGGER:-PT5M`,
             `ACTION:DISPLAY`,
-            `DESCRIPTION:Time to take ${medicationName}`,
+            `DESCRIPTION:Time to take ${medication}`,
             `END:VALARM`,
             'END:VEVENT',
         ].join('\r\n')

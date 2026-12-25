@@ -22,6 +22,7 @@ export default function ConfigPanel() {
         setDurationValue,
         generateDoses,
         language,
+        use24h,
     } = useScheduleStore()
 
     const estimatedEnd = getEstimatedEnd({
@@ -236,7 +237,7 @@ export default function ConfigPanel() {
                             <span>
                                 {t('config.estimatedEnd')}:{' '}
                                 <strong className="text-primary dark:text-blue-400">
-                                    {formatEstimatedEnd(estimatedEnd, language)}
+                                    {formatEstimatedEnd(estimatedEnd, language, use24h)}
                                 </strong>
                             </span>
                         </div>

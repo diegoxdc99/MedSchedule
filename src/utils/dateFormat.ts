@@ -22,7 +22,7 @@ export function formatTime(date: Date, use24h: boolean): string {
 /**
  * Format the estimated end date for display.
  */
-export function formatEstimatedEnd(date: Date, language: string): string {
+export function formatEstimatedEnd(date: Date, language: string, use24h: boolean): string {
     const locale = language === 'es' ? es : enUS
-    return format(date, "MMM dd, hh:mm a", { locale })
+    return `${format(date, 'MMM dd', { locale })}, ${formatTime(date, use24h)}`
 }

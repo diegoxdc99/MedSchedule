@@ -44,6 +44,7 @@
         "clear": "Clear",
         "clearConfirm": "Clear the schedule and all tracked doses? This cannot be undone.",
         "downloadIcs": "Download Calendar",
+        "generatingPdf": "Generating...",
         "printPdf": "Print / PDF",
         "addDose": "Add Manual Dose",
         "legendMorning": "Morning (5am - 12pm)",
