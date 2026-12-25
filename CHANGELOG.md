@@ -1,3 +1,9 @@
+# [1.6.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.5.0...v1.6.0) (2026-12-25)
+
+### Features
+
+* **form:** ask before regenerating a schedule with taken doses ([#12](https://github.com/diegoxdc99/MedSchedule/issues/12)) ([75be007](https://github.com/diegoxdc99/MedSchedule/commit/75be007fd1d3731d0b5d754d610acfb7eebdf3c0))
+
 # [1.5.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.4.0...v1.5.0) (2026-12-25)
 
 ### Features
