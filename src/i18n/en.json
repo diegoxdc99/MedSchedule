@@ -28,6 +28,8 @@
         "daysTotal": "Days total",
         "dosesTotal": "Doses total",
         "generateSchedule": "Generate Schedule",
+        "regenerateConfirm_one": "Generating again replaces the schedule and loses {{count}} dose marked as taken. Continue?",
+        "regenerateConfirm_other": "Generating again replaces the schedule and loses {{count}} doses marked as taken. Continue?",
         "estimatedEnd": "Estimated End"
     },
     "schedule": {

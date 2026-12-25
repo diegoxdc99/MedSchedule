@@ -28,6 +28,8 @@
         "daysTotal": "Días en total",
         "dosesTotal": "Dosis en total",
         "generateSchedule": "Generar Horario",
+        "regenerateConfirm_one": "Volver a generar reemplaza el horario y se pierde {{count}} dosis marcada como tomada. ¿Continuar?",
+        "regenerateConfirm_other": "Volver a generar reemplaza el horario y se pierden {{count}} dosis marcadas como tomadas. ¿Continuar?",
         "estimatedEnd": "Fin Estimado"
     },
     "schedule": {
