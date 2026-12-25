@@ -1,5 +1,12 @@
 import { create } from 'zustand'
-import { type Dose, type DurationType, type ScheduleInput, generateSchedule } from '../utils/doseCalculator'
+import { persist } from 'zustand/middleware'
+import { type Dose, type DurationType, type ScheduleInput, generateSchedule, getNextDoseId, removeDoseById } from '../utils/doseCalculator'
+import {
+    type PersistedSchedule,
+    SCHEDULE_STORAGE_KEY,
+    parsePersistedSchedule,
+    scheduleStorage,
+} from './schedulePersistence'
 
 export interface ScheduleState {
     // Form state
@@ -30,7 +37,9 @@ export interface ScheduleState {
     generateDoses: () => void
     toggleDoseTaken: (id: string) => void
     addManualDose: () => void
+    removeDose: (id: string) => void
     removeLastDose: () => void
+    clearSchedule: () => void
     setUse24h: (use24h: boolean) => void
     setTheme: (theme: 'light' | 'dark') => void
     setLanguage: (language: 'en' | 'es') => void
@@ -72,95 +81,124 @@ function getCurrentTime(): string {
     return `${h}:${m}`
 }
 
-export const useScheduleStore = create<ScheduleState>((set, get) => ({
-    // Form defaults
-    medicationName: '',
-    patientName: '',
-    startDate: getTodayDate(),
-    startTime: getCurrentTime(),
-    intervalHours: 8,
-    durationType: 'days',
-    durationValue: 5,
+function getEmptySchedule(): PersistedSchedule {
+    return {
+        medicationName: '',
+        patientName: '',
+        startDate: getTodayDate(),
+        startTime: getCurrentTime(),
+        intervalHours: 8,
+        durationType: 'days',
+        durationValue: 5,
+        doses: [],
+    }
+}
 
-    // Empty until generated
-    doses: [],
+export const useScheduleStore = create<ScheduleState>()(
+    persist(
+        (set, get) => ({
+            ...getEmptySchedule(),
 
-    // Settings
-    use24h: getInitialUse24h(),
-    theme: getInitialTheme(),
-    language: getInitialLanguage(),
+            // Settings
+            use24h: getInitialUse24h(),
+            theme: getInitialTheme(),
+            language: getInitialLanguage(),
 
-    // Setters
-    setMedicationName: (name) => set({ medicationName: name }),
-    setPatientName: (name) => set({ patientName: name }),
-    setStartDate: (date) => set({ startDate: date }),
-    setStartTime: (time) => set({ startTime: time }),
-    setIntervalHours: (hours) => set({ intervalHours: hours }),
-    setDurationType: (type) => set({ durationType: type }),
-    setDurationValue: (value) => set({ durationValue: value }),
+            // Setters
+            setMedicationName: (name) => set({ medicationName: name }),
+            setPatientName: (name) => set({ patientName: name }),
+            setStartDate: (date) => set({ startDate: date }),
+            setStartTime: (time) => set({ startTime: time }),
+            setIntervalHours: (hours) => set({ intervalHours: hours }),
+            setDurationType: (type) => set({ durationType: type }),
+            setDurationValue: (value) => set({ durationValue: value }),
 
-    generateDoses: () => {
-        const state = get()
-        const input: ScheduleInput = {
-            startDate: state.startDate,
-            startTime: state.startTime,
-            intervalHours: state.intervalHours,
-            durationType: state.durationType,
-            durationValue: state.durationValue,
+            generateDoses: () => {
+                const state = get()
+                const input: ScheduleInput = {
+                    startDate: state.startDate,
+                    startTime: state.startTime,
+                    intervalHours: state.intervalHours,
+                    durationType: state.durationType,
+                    durationValue: state.durationValue,
+                }
+                const doses = generateSchedule(input)
+                set({ doses })
+            },
+
+            toggleDoseTaken: (id) => {
+                set((state) => ({
+                    doses: state.doses.map((dose) =>
+                        dose.id === id ? { ...dose, taken: !dose.taken } : dose
+                    ),
+                }))
+            },
+
+            addManualDose: () => {
+                set((state) => {
+                    const lastDose = state.doses[state.doses.length - 1]
+                    const newDateTime = lastDose
+                        ? new Date(lastDose.dateTime.getTime() + state.intervalHours * 60 * 60 * 1000)
+                        : new Date()
+
+                    const newDose: Dose = {
+                        id: getNextDoseId(state.doses),
+                        number: state.doses.length + 1,
+                        dateTime: newDateTime,
+                        taken: false,
+                    }
+
+                    return { doses: [...state.doses, newDose] }
+                })
+            },
+
+            removeDose: (id) => {
+                set((state) => ({ doses: removeDoseById(state.doses, id) }))
+            },
+
+            removeLastDose: () => {
+                set((state) => ({
+                    doses: state.doses.slice(0, -1),
+                }))
+            },
+
+            clearSchedule: () => set(getEmptySchedule()),
+
+            setUse24h: (use24h) => {
+                localStorage.setItem('medschedule-use24h', String(use24h))
+                set({ use24h })
+            },
+
+            setTheme: (theme) => {
+                localStorage.setItem('medschedule-theme', theme)
+                if (theme === 'dark') {
+                    document.documentElement.classList.add('dark')
+                } else {
+                    document.documentElement.classList.remove('dark')
+                }
+                set({ theme })
+            },
+
+            setLanguage: (language) => {
+                localStorage.setItem('medschedule-lang', language)
+                set({ language })
+            },
+        }),
+        {
+            name: SCHEDULE_STORAGE_KEY,
+            version: 1,
+            storage: scheduleStorage,
+            partialize: (state) => ({
+                medicationName: state.medicationName,
+                patientName: state.patientName,
+                startDate: state.startDate,
+                startTime: state.startTime,
+                intervalHours: state.intervalHours,
+                durationType: state.durationType,
+                durationValue: state.durationValue,
+                doses: state.doses,
+            }),
+            merge: (persisted, current) => ({ ...current, ...parsePersistedSchedule(persisted) }),
         }
-        const doses = generateSchedule(input)
-        set({ doses })
-    },
-
-    toggleDoseTaken: (id) => {
-        set((state) => ({
-            doses: state.doses.map((dose) =>
-                dose.id === id ? { ...dose, taken: !dose.taken } : dose
-            ),
-        }))
-    },
-
-    addManualDose: () => {
-        set((state) => {
-            const lastDose = state.doses[state.doses.length - 1]
-            const newDateTime = lastDose
-                ? new Date(lastDose.dateTime.getTime() + state.intervalHours * 60 * 60 * 1000)
-                : new Date()
-
-            const newDose: Dose = {
-                id: `dose-${state.doses.length + 1}`,
-                number: state.doses.length + 1,
-                dateTime: newDateTime,
-                taken: false,
-            }
-
-            return { doses: [...state.doses, newDose] }
-        })
-    },
-
-    removeLastDose: () => {
-        set((state) => ({
-            doses: state.doses.slice(0, -1),
-        }))
-    },
-
-    setUse24h: (use24h) => {
-        localStorage.setItem('medschedule-use24h', String(use24h))
-        set({ use24h })
-    },
-
-    setTheme: (theme) => {
-        localStorage.setItem('medschedule-theme', theme)
-        if (theme === 'dark') {
-            document.documentElement.classList.add('dark')
-        } else {
-            document.documentElement.classList.remove('dark')
-        }
-        set({ theme })
-    },
-
-    setLanguage: (language) => {
-        localStorage.setItem('medschedule-lang', language)
-        set({ language })
-    },
-}))
+    )
+)

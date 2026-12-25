@@ -15,7 +15,9 @@ export const ScheduleTable = () => {
         patientName,
         removeLastDose,
         addManualDose,
+        clearSchedule,
         intervalHours,
+        use24h,
     } = useScheduleStore()
 
     const [showPrintDialog, setShowPrintDialog] = useState(false)
@@ -40,6 +42,10 @@ export const ScheduleTable = () => {
         }, 100)
     }
 
+    const handleClear = () => {
+        if (window.confirm(t('schedule.clearConfirm'))) clearSchedule()
+    }
+
     const getPrescriptionDetails = () => {
         if (intervalHours > 0) {
             return `${t('config.repeatEvery')} ${intervalHours} ${t('config.hoursUnit')}`
@@ -60,6 +66,7 @@ export const ScheduleTable = () => {
                     prescriptionDetails={prescriptionDetails}
                     doses={doses}
                     layout={printLayout}
+                    use24h={use24h}
                 />
             </div>
 
@@ -112,6 +119,21 @@ export const ScheduleTable = () => {
                         <span className="hidden sm:inline">{t('schedule.removeLast')}</span>
                     </button>
 
+                    {/* Clear Schedule */}
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        disabled={(doses.length === 0 && !medicationName && !patientName) || isGeneratingPdf}
+                        aria-label={t('schedule.clear')}
+                        className="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-600 text-text-primary-light dark:text-text-primary-dark font-semibold py-2 px-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-200 flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        data-testid="clear-schedule"
+                    >
+                        <span className="material-icons-round text-lg text-slate-400 dark:text-slate-500">
+                            delete_sweep
+                        </span>
+                        <span className="hidden sm:inline">{t('schedule.clear')}</span>
+                    </button>
+
                     {/* Error Message */}
                     {pdfError && (
                         <div className="text-xs text-red-500 font-medium bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded-lg border border-red-100 dark:border-red-800 animate-pulse mr-2">
@@ -142,7 +164,7 @@ export const ScheduleTable = () => {
                         ) : (
                             <span className="material-icons-round">print</span>
                         )}
-                        <span>{isGeneratingPdf ? 'Generating...' : t('schedule.printPdf')}</span>
+                        <span>{isGeneratingPdf ? t('schedule.generatingPdf') : t('schedule.printPdf')}</span>
                     </button>
                 </div>
             </div>
@@ -150,12 +172,14 @@ export const ScheduleTable = () => {
             {/* Table */}
             <div className="bg-white/80 dark:bg-surface-dark/60 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-soft dark:shadow-dark-soft rounded-b-xl border-t-0 flex-grow flex flex-col overflow-hidden min-h-[500px] transition-colors duration-300">
                 {/* Table Header */}
-                <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-slate-50/50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-700/50 text-xs font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
-                    <div className="col-span-2 sm:col-span-1">{t('schedule.columnNumber')}</div>
+                <div className="grid grid-cols-12 gap-2 sm:gap-4 px-4 sm:px-6 py-4 bg-slate-50/50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-700/50 text-xs font-bold uppercase tracking-wider text-text-secondary-light dark:text-text-secondary-dark">
+                    <div className="col-span-1">{t('schedule.columnNumber')}</div>
                     <div className="col-span-4 sm:col-span-3">{t('schedule.columnDate')}</div>
                     <div className="col-span-4 sm:col-span-3">{t('schedule.columnTime')}</div>
-                    <div className="col-span-2 sm:col-span-4 text-right sm:text-left">{t('schedule.columnStatus')}</div>
-                    <div className="hidden sm:flex col-span-1 justify-end">{t('schedule.columnActions')}</div>
+                    <div className="col-span-2 sm:col-span-4 text-center sm:text-left">{t('schedule.columnStatus')}</div>
+                    <div className="col-span-1 flex justify-end">
+                        <span className="sr-only sm:not-sr-only">{t('schedule.columnActions')}</span>
+                    </div>
                 </div>
 
                 {/* Table Body */}

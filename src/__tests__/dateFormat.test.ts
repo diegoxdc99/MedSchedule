@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatTime, formatDateForPdf, formatTimeForPdf, formatEstimatedEnd } from '../utils/dateFormat'
+import { formatDate, formatTime, formatEstimatedEnd } from '../utils/dateFormat'
 
 describe('dateFormat', () => {
     const date = new Date(2024, 0, 15, 14, 30, 0) // Jan 15, 2024 2:30 PM
@@ -40,41 +40,19 @@ describe('dateFormat', () => {
         })
     })
 
-    describe('formatDateForPdf', () => {
-        it('should format date for PDF (English)', () => {
-            const result = formatDateForPdf(date, 'en')
-            expect(result).toContain('Jan')
-            expect(result).toContain('15')
-        })
-
-        it('should format date for PDF (Spanish)', () => {
-            const result = formatDateForPdf(date, 'es')
-            expect(result).toContain('ene')
-        })
-    })
-
-    describe('formatTimeForPdf', () => {
-        it('should format time for PDF in 24h', () => {
-            const result = formatTimeForPdf(date, true)
-            expect(result).toBe('14:30')
-        })
-
-        it('should format time for PDF in 12h', () => {
-            const result = formatTimeForPdf(date, false)
-            expect(result.toLowerCase()).toContain('pm')
-        })
-    })
-
     describe('formatEstimatedEnd', () => {
         it('should format estimated end date in English', () => {
-            const result = formatEstimatedEnd(date, 'en')
-            expect(result).toContain('Jan')
-            expect(result).toContain('15')
+            const result = formatEstimatedEnd(date, 'en', false)
+            expect(result).toMatch(/^Jan 15, \d{2}:\d{2} (AM|PM)$/)
         })
 
         it('should format estimated end date in Spanish', () => {
-            const result = formatEstimatedEnd(date, 'es')
+            const result = formatEstimatedEnd(date, 'es', false)
             expect(result).toContain('ene')
+        })
+
+        it('should use the 24h format when selected', () => {
+            expect(formatEstimatedEnd(date, 'en', true)).toMatch(/^Jan 15, \d{2}:\d{2}$/)
         })
     })
 })

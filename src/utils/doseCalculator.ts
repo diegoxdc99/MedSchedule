@@ -94,6 +94,23 @@ export function generateSchedule(input: ScheduleInput): Dose[] {
 }
 
 /**
+ * Build an id that is not in use, even after doses were removed from the middle.
+ */
+export function getNextDoseId(doses: Dose[]): string {
+    const highest = doses.reduce((max, dose) => Math.max(max, Number(dose.id.replace('dose-', ''))), 0)
+    return `dose-${highest + 1}`
+}
+
+/**
+ * Remove a dose and renumber the remaining ones so the sequence has no gaps.
+ */
+export function removeDoseById(doses: Dose[], id: string): Dose[] {
+    return doses
+        .filter((dose) => dose.id !== id)
+        .map((dose, index) => ({ ...dose, number: index + 1 }))
+}
+
+/**
  * Get the estimated end date of a schedule configuration.
  */
 export function getEstimatedEnd(input: ScheduleInput): Date | null {

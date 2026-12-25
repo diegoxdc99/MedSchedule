@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import DoseRow from '../components/DoseRow'
 import { type Dose } from '../utils/doseCalculator'
 
@@ -16,13 +16,19 @@ vi.mock('react-i18next', () => ({
     }),
 }))
 
+const { mockToggleDoseTaken, mockRemoveDose } = vi.hoisted(() => ({
+    mockToggleDoseTaken: vi.fn(),
+    mockRemoveDose: vi.fn(),
+}))
+
 // Mock the store
 vi.mock('../store/useScheduleStore', () => ({
     useScheduleStore: vi.fn((selector) => {
         const state = {
             use24h: false,
             language: 'en',
-            toggleDoseTaken: vi.fn(),
+            toggleDoseTaken: mockToggleDoseTaken,
+            removeDose: mockRemoveDose,
         }
         return selector ? selector(state) : state
     }),
@@ -67,15 +73,25 @@ describe('DoseRow', () => {
         expect(checkbox).not.toBeChecked()
     })
 
-    it('should apply different time colors based on index', () => {
-        const { container: c1 } = render(<DoseRow dose={pendingDose} index={0} />)
-        const { container: c2 } = render(<DoseRow dose={pendingDose} index={1} />)
-        // Different indices should produce different color classes
-        expect(c1.innerHTML).not.toBe(c2.innerHTML)
+    it.each([
+        [8, 'wb_sunny'],
+        [14, 'wb_twilight'],
+        [22, 'bedtime'],
+        [3, 'bedtime'],
+    ])('should show the icon for the time of day at %i:00', (hour, icon) => {
+        render(<DoseRow dose={{ ...pendingDose, dateTime: new Date(2024, 0, 15, hour) }} index={0} />)
+        expect(screen.getByText(icon)).toBeInTheDocument()
     })
 
-    it('should render the delete button', () => {
+    it('should toggle the dose when the checkbox is clicked', () => {
         render(<DoseRow dose={pendingDose} index={0} />)
-        expect(screen.getByLabelText('Delete dose')).toBeInTheDocument()
+        fireEvent.click(screen.getByTestId('dose-checkbox-1'))
+        expect(mockToggleDoseTaken).toHaveBeenCalledWith('dose-1')
+    })
+
+    it('should remove the dose when the delete button is clicked', () => {
+        render(<DoseRow dose={pendingDose} index={0} />)
+        fireEvent.click(screen.getByRole('button', { name: 'schedule.deleteDose' }))
+        expect(mockRemoveDose).toHaveBeenCalledWith('dose-1')
     })
 })

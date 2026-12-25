@@ -12,11 +12,11 @@ interface DoseRowProps {
 
 export default function DoseRow({ dose, index }: DoseRowProps) {
     const { t } = useTranslation()
-    const { use24h, language, toggleDoseTaken } = useScheduleStore()
+    const { use24h, language, toggleDoseTaken, removeDose } = useScheduleStore()
 
     const hour = dose.dateTime.getHours()
-    let timeColorClass = ''
-    let timeIcon = ''
+    let timeColorClass: string
+    let timeIcon: string
 
     if (hour >= 5 && hour < 12) {
         // Morning: Blue
@@ -34,13 +34,13 @@ export default function DoseRow({ dose, index }: DoseRowProps) {
 
     return (
         <div
-            className={`grid grid-cols-12 gap-4 px-6 py-4 items-center border-b border-slate-50 dark:border-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group animate-fade-in-up ${dose.taken ? 'opacity-60' : ''
+            className={`grid grid-cols-12 gap-2 sm:gap-4 px-4 sm:px-6 py-4 items-center border-b border-slate-50 dark:border-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group animate-fade-in-up ${dose.taken ? 'opacity-60' : ''
                 }`}
             style={{ animationDelay: `${index * 50}ms` }}
             data-testid={`dose-row-${dose.number}`}
         >
             {/* Number */}
-            <div className="col-span-2 sm:col-span-1 font-mono text-sm text-slate-400 dark:text-slate-500">
+            <div className="col-span-1 font-mono text-sm text-slate-400 dark:text-slate-500">
                 {dose.number.toString().padStart(2, '0')}
             </div>
 
@@ -53,12 +53,12 @@ export default function DoseRow({ dose, index }: DoseRowProps) {
             <div className="col-span-4 sm:col-span-3">
                 <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded text-sm font-bold ${timeColorClass} ${dose.taken ? 'opacity-60' : ''}`}>
                     <span className="material-icons-round text-base">{timeIcon}</span>
-                    <span>{formatTime(dose.dateTime, use24h)}</span>
+                    <span className="whitespace-nowrap">{formatTime(dose.dateTime, use24h)}</span>
                 </div>
             </div>
 
             {/* Status */}
-            <div className="col-span-2 sm:col-span-4 flex justify-end sm:justify-start">
+            <div className="col-span-2 sm:col-span-4 flex justify-center sm:justify-start">
                 <label className="flex items-center gap-3 cursor-pointer group/check">
                     <div className="relative flex items-center">
                         <input
@@ -84,10 +84,13 @@ export default function DoseRow({ dose, index }: DoseRowProps) {
             </div>
 
             {/* Actions (hidden on print) */}
-            <div className="hidden sm:flex col-span-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity no-print">
+            <div className="flex col-span-1 justify-end sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity no-print">
                 <button
+                    type="button"
+                    onClick={() => removeDose(dose.id)}
                     className="text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition-colors"
-                    aria-label="Delete dose"
+                    aria-label={t('schedule.deleteDose', { number: dose.number })}
+                    data-testid={`dose-delete-${dose.number}`}
                 >
                     <span className="material-icons-round text-lg">delete</span>
                 </button>

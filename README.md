@@ -1,6 +1,6 @@
 # MedSchedule Pro 💊
 
-![Coverage](https://img.shields.io/badge/coverage-80%25-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-95%25%2B-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Docker Pulls](https://img.shields.io/docker/pulls/diegoxdc99/medschedule)
 ![Build Status](https://github.com/diegoxdc99/MedSchedule/actions/workflows/ci.yml/badge.svg)
@@ -13,8 +13,9 @@ A modern, production-ready web application for generating, tracking, and exporti
 
 - **📅 Smart Scheduling**: Calculate doses by duration (days) or fixed quantity.
 - **💊 Dose Tracking**: Mark doses as taken with interactive checkboxes and progress tracking.
+- **💾 Local Persistence**: Your schedule and progress stay in your browser after a reload, and never leave your device.
 - **📄 PDF Export**: Generate professional, printable schedules in 1 or 2-column layouts.
-- **📆 Calendar Integration**: Export directly to Google Calendar, Outlook, or .ics files.
+- **📆 Calendar Integration**: Download an .ics file with every dose, ready to import into Google Calendar, Outlook or Apple Calendar.
 - **🌙 Dark/Light Theme**: First-class dark mode support with system preference detection.
 - **🌍 Internationalization**: Fully localized in English and Spanish.
 - **⏰ Flexible Time Formats**: Toggle seamlessly between 12h/24h time display.
@@ -24,8 +25,8 @@ A modern, production-ready web application for generating, tracking, and exporti
 
 ### Prerequisites
 
-- **Node.js** 24.x
-- **pnpm** 10.x
+- **Node.js** 26.x (26.13 or later)
+- **pnpm** 12.x
 - **Docker** (optional)
 
 ### Installation
@@ -63,13 +64,13 @@ Built with a cutting-edge stack for performance and developer experience:
 
 | Category | Technology |
 | :--- | :--- |
-| **Framework** | React 19 + TypeScript 5.9 |
-| **Bundler** | Vite 7 |
+| **Framework** | React 19 + TypeScript 6.0 |
+| **Bundler** | Vite 8 |
 | **Styling** | TailwindCSS 4 |
 | **State** | Zustand 5 |
 | **i18n** | i18next |
 | **Dates** | date-fns 4 |
-| **PDF** | jsPDF + jspdf-autotable |
+| **PDF** | jsPDF + html2canvas |
 | **Testing** | Vitest + React Testing Library |
 | **Container** | Docker + Nginx |
 

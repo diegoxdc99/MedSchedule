@@ -5,6 +5,12 @@ import { type Dose } from '../utils/doseCalculator'
 
 const mockRemoveLastDose = vi.fn()
 const mockAddManualDose = vi.fn()
+const mockClearSchedule = vi.fn()
+const { mockExportPdf, mockDownloadIcs, pdfState } = vi.hoisted(() => ({
+    mockExportPdf: vi.fn(),
+    mockDownloadIcs: vi.fn(),
+    pdfState: { isGenerating: false, error: null as string | null },
+}))
 
 const testDoses: Dose[] = [
     { id: 'dose-1', number: 1, dateTime: new Date(2024, 0, 15, 8, 0), taken: false },
@@ -51,6 +57,7 @@ const storeState = {
     patientName: 'John',
     removeLastDose: mockRemoveLastDose,
     addManualDose: mockAddManualDose,
+    clearSchedule: mockClearSchedule,
     use24h: false,
     language: 'en',
     toggleDoseTaken: vi.fn(),
@@ -65,16 +72,13 @@ vi.mock('../store/useScheduleStore', () => ({
 }))
 
 vi.mock('../utils/calendarExport', () => ({
-    openGoogleCalendar: vi.fn(),
-    openOutlookCalendar: vi.fn(),
-    downloadIcsFile: vi.fn(),
+    downloadIcsFile: mockDownloadIcs,
 }))
 
 vi.mock('../hooks/usePdfExport', () => ({
     usePdfExport: () => ({
-        exportPdf: vi.fn(),
-        isGenerating: false,
-        error: null,
+        exportPdf: mockExportPdf,
+        ...pdfState,
     }),
 }))
 
@@ -82,6 +86,8 @@ describe('ScheduleTable', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         storeState.doses = testDoses
+        pdfState.isGenerating = false
+        pdfState.error = null
     })
 
     it('should render heading', () => {
@@ -126,6 +132,18 @@ describe('ScheduleTable', () => {
         expect(mockAddManualDose).toHaveBeenCalled()
     })
 
+    it('should clear the schedule only after confirmation', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+        render(<ScheduleTable />)
+
+        fireEvent.click(screen.getByTestId('clear-schedule'))
+        expect(mockClearSchedule).not.toHaveBeenCalled()
+
+        fireEvent.click(screen.getByTestId('clear-schedule'))
+        expect(mockClearSchedule).toHaveBeenCalledTimes(1)
+        confirm.mockRestore()
+    })
+
     it('should show empty state when no doses', () => {
         storeState.doses = []
         render(<ScheduleTable />)
@@ -142,10 +160,43 @@ describe('ScheduleTable', () => {
         expect(screen.getByTestId('print-pdf-btn')).toBeInTheDocument()
     })
 
-    it.skip('should open print dialog when print button clicked', async () => {
+    it('should export the PDF with the chosen layout and close the dialog', async () => {
         render(<ScheduleTable />)
         fireEvent.click(screen.getByTestId('print-pdf-btn'))
-        expect(await screen.findByText('PDF Export')).toBeInTheDocument()
+        fireEvent.click(screen.getByTestId('pdf-2col'))
+        fireEvent.click(screen.getByTestId('pdf-export'))
+
+        expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
+        await vi.waitFor(() =>
+            expect(mockExportPdf).toHaveBeenCalledWith(expect.any(HTMLElement), 'Amoxicillin')
+        )
+    })
+
+    it('should close the print dialog without exporting', () => {
+        render(<ScheduleTable />)
+        fireEvent.click(screen.getByTestId('print-pdf-btn'))
+        fireEvent.click(screen.getByTestId('pdf-cancel'))
+        expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
+        expect(mockExportPdf).not.toHaveBeenCalled()
+    })
+
+    it('should download the calendar', () => {
+        render(<ScheduleTable />)
+        fireEvent.click(screen.getByTestId('calendar-export-btn'))
+        expect(mockDownloadIcs).toHaveBeenCalledWith(testDoses, 'Amoxicillin', 'John')
+    })
+
+    it('should block exports while the PDF is being generated', () => {
+        pdfState.isGenerating = true
+        render(<ScheduleTable />)
+        expect(screen.getByText('schedule.generatingPdf')).toBeInTheDocument()
+        expect(screen.getByTestId('print-pdf-btn')).toBeDisabled()
+    })
+
+    it('should show the PDF error', () => {
+        pdfState.error = 'Canvas failed'
+        render(<ScheduleTable />)
+        expect(screen.getByText('Canvas failed')).toBeInTheDocument()
     })
 
     it('should render dose rows for each dose', () => {

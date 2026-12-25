@@ -131,6 +131,29 @@ describe('useScheduleStore', () => {
         expect(useScheduleStore.getState().doses).toHaveLength(2)
     })
 
+    it('should remove a dose from the middle and renumber the rest', () => {
+        useScheduleStore.setState({ durationType: 'quantity', durationValue: 3 })
+        useScheduleStore.getState().generateDoses()
+        const [first, second, third] = useScheduleStore.getState().doses
+
+        useScheduleStore.getState().removeDose(second.id)
+
+        const { doses } = useScheduleStore.getState()
+        expect(doses.map((dose) => dose.id)).toEqual([first.id, third.id])
+        expect(doses.map((dose) => dose.number)).toEqual([1, 2])
+        expect(doses[1].dateTime).toEqual(third.dateTime)
+    })
+
+    it('should keep ids unique when adding a dose after removing one', () => {
+        useScheduleStore.setState({ durationType: 'quantity', durationValue: 3 })
+        useScheduleStore.getState().generateDoses()
+        useScheduleStore.getState().removeDose(useScheduleStore.getState().doses[0].id)
+        useScheduleStore.getState().addManualDose()
+
+        const ids = useScheduleStore.getState().doses.map((dose) => dose.id)
+        expect(new Set(ids).size).toBe(3)
+    })
+
     it('should handle remove last dose on empty array', () => {
         useScheduleStore.getState().removeLastDose()
         expect(useScheduleStore.getState().doses).toHaveLength(0)

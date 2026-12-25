@@ -56,6 +56,32 @@ describe('usePdfExport', () => {
         expect(result.current.error).toBe(null)
     })
 
+    it('should add one PDF page per sheet', async () => {
+        const { result } = renderHook(() => usePdfExport())
+        const element = document.createElement('div')
+        element.innerHTML = '<div class="print-sheet"></div>'.repeat(3)
+
+        await act(async () => {
+            await result.current.exportPdf(element, 'test-file')
+        })
+
+        expect(jsPDF.prototype.addImage).toHaveBeenCalledTimes(3)
+        expect(jsPDF.prototype.addPage).toHaveBeenCalledTimes(2)
+        expect(jsPDF.prototype.save).toHaveBeenCalledWith('test-file.pdf')
+    })
+
+    it('should capture the element itself when it has no sheets', async () => {
+        const { result } = renderHook(() => usePdfExport())
+        const element = document.createElement('div')
+
+        await act(async () => {
+            await result.current.exportPdf(element)
+        })
+
+        expect(html2canvas).toHaveBeenCalledWith(element, expect.anything())
+        expect(jsPDF.prototype.save).toHaveBeenCalledWith('document.pdf')
+    })
+
     it('should handle errors gracefully', async () => {
         const { result } = renderHook(() => usePdfExport())
         const mockElement = document.createElement('div')
