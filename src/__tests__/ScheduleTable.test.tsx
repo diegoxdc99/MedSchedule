@@ -183,7 +183,7 @@ describe('ScheduleTable', () => {
     it('should download the calendar', () => {
         render(<ScheduleTable />)
         fireEvent.click(screen.getByTestId('calendar-export-btn'))
-        expect(mockDownloadIcs).toHaveBeenCalledWith(testDoses, 'Amoxicillin', 'John')
+        expect(mockDownloadIcs).toHaveBeenCalledWith(testDoses, 'Amoxicillin', 'John', expect.any(Function))
     })
 
     it('should block exports while the PDF is being generated', () => {
