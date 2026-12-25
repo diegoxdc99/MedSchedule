@@ -1,3 +1,13 @@
+# [1.2.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.1.2...v1.2.0) (2026-12-25)
+
+### Bug Fixes
+
+* **ci:** release with the built-in GitHub token ([#8](https://github.com/diegoxdc99/MedSchedule/issues/8)) ([8a2f137](https://github.com/diegoxdc99/MedSchedule/commit/8a2f137c6b363061ca2d0ce213fe4a4400560f5a))
+
+### Features
+
+* keep the schedule after a reload and upgrade to Node 26 ([#7](https://github.com/diegoxdc99/MedSchedule/issues/7)) ([1a93154](https://github.com/diegoxdc99/MedSchedule/commit/1a9315423ace45a50c88fd2745eadb37a6bf1d55))
+
 ## [1.1.2](https://github.com/diegoxdc99/MedSchedule/compare/v1.1.1...v1.1.2) (2026-02-22)
 
 
