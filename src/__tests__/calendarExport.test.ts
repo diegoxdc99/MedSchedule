@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
     buildGoogleCalendarUrl,
     generateIcsContent,
@@ -9,6 +9,33 @@ import {
     exportToPdf,
 } from '../utils/calendarExport'
 import { type Dose } from '../utils/doseCalculator'
+
+const { mockSave, mockAutoTable } = vi.hoisted(() => ({
+    mockSave: vi.fn(),
+    mockAutoTable: vi.fn(),
+}))
+
+// jsPDF resolves to its Node build under Vitest, where save() writes to disk
+vi.mock('jspdf', () => ({
+    jsPDF: vi.fn(function () {
+        return {
+            save: mockSave,
+            text: vi.fn(),
+            setFillColor: vi.fn(),
+            rect: vi.fn(),
+            setTextColor: vi.fn(),
+            setFontSize: vi.fn(),
+            setFont: vi.fn(),
+            setPage: vi.fn(),
+            getNumberOfPages: () => 1,
+            internal: {
+                pageSize: { getWidth: () => 210, getHeight: () => 297 },
+            },
+        }
+    }),
+}))
+
+vi.mock('jspdf-autotable', () => ({ default: mockAutoTable }))
 
 const makeDose = (id: number, hours: number, taken = false): Dose => ({
     id: `dose-${id}`,
@@ -84,8 +111,8 @@ describe('calendarExport', () => {
             const mockCreateObjectURL = vi.fn(() => 'blob:test-url')
             const mockRevokeObjectURL = vi.fn()
 
-            global.URL.createObjectURL = mockCreateObjectURL
-            global.URL.revokeObjectURL = mockRevokeObjectURL
+            globalThis.URL.createObjectURL = mockCreateObjectURL
+            globalThis.URL.revokeObjectURL = mockRevokeObjectURL
 
             const originalCreateElement = document.createElement.bind(document)
             vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
@@ -182,80 +209,44 @@ describe('calendarExport', () => {
     })
 
     describe('exportToPdf', () => {
-        it('should call jsPDF and save PDF for 1 column', async () => {
-            const mockSave = vi.fn()
-            const mockText = vi.fn()
-            const mockSetFillColor = vi.fn()
-            const mockRect = vi.fn()
-            const mockSetTextColor = vi.fn()
-            const mockSetFontSize = vi.fn()
-            const mockSetFont = vi.fn()
-            const mockSetPage = vi.fn()
-            const mockGetNumberOfPages = vi.fn(() => 1)
+        const translations = {
+            headerTitle: 'Schedule',
+            medication: 'Med',
+            patient: 'Patient',
+            period: 'Period',
+            doseNumber: '#',
+            date: 'Date',
+            time: 'Time',
+            status: 'Status',
+            taken: 'Taken',
+            pending: 'Pending',
+            footer: 'Stay on track!',
+        }
 
-            vi.doMock('jspdf', () => ({
-                jsPDF: vi.fn().mockImplementation(() => ({
-                    save: mockSave,
-                    text: mockText,
-                    setFillColor: mockSetFillColor,
-                    rect: mockRect,
-                    setTextColor: mockSetTextColor,
-                    setFontSize: mockSetFontSize,
-                    setFont: mockSetFont,
-                    setPage: mockSetPage,
-                    getNumberOfPages: mockGetNumberOfPages,
-                    internal: {
-                        pageSize: { getWidth: () => 210, getHeight: () => 297 },
-                    },
-                })),
-            }))
-
-            vi.doMock('jspdf-autotable', () => ({
-                default: vi.fn(),
-            }))
-
-            const doses = [makeDose(1, 8), makeDose(2, 16, true)]
-
-            exportToPdf(doses, 'Amoxicillin', 'John', 1, false, 'en', {
-                headerTitle: 'Schedule',
-                medication: 'Med',
-                patient: 'Patient',
-                period: 'Period',
-                doseNumber: '#',
-                date: 'Date',
-                time: 'Time',
-                status: 'Status',
-                taken: 'Taken',
-                pending: 'Pending',
-                footer: 'Stay on track!',
-            })
-
-            // Since exportToPdf uses dynamic imports, we just verify it doesn't throw
-            expect(true).toBe(true)
-
-            vi.doUnmock('jspdf')
-            vi.doUnmock('jspdf-autotable')
+        beforeEach(() => {
+            mockSave.mockClear()
+            mockAutoTable.mockClear()
         })
 
-        it('should handle 2 column layout', () => {
+        it('should save a single table for 1 column', async () => {
+            const doses = [makeDose(1, 8), makeDose(2, 16, true)]
+
+            exportToPdf(doses, 'Amoxicillin 500', 'John', 1, false, 'en', translations)
+
+            await vi.waitFor(() =>
+                expect(mockSave).toHaveBeenCalledWith('Amoxicillin_500_schedule.pdf')
+            )
+            expect(mockAutoTable).toHaveBeenCalledTimes(1)
+            expect(mockAutoTable.mock.calls[0][1].body).toHaveLength(2)
+        })
+
+        it('should split doses into two tables for 2 columns', async () => {
             const doses = [makeDose(1, 8), makeDose(2, 16)]
 
-            // Should not throw
-            expect(() => {
-                exportToPdf(doses, 'Med', '', 2, true, 'es', {
-                    headerTitle: 'Horario',
-                    medication: 'Medicamento',
-                    patient: 'Paciente',
-                    period: 'Período',
-                    doseNumber: '#',
-                    date: 'Fecha',
-                    time: 'Hora',
-                    status: 'Estado',
-                    taken: 'Tomada',
-                    pending: 'Pendiente',
-                    footer: 'Toma tu medicina!',
-                })
-            }).not.toThrow()
+            exportToPdf(doses, 'Med', '', 2, true, 'es', translations)
+
+            await vi.waitFor(() => expect(mockSave).toHaveBeenCalledWith('Med_schedule.pdf'))
+            expect(mockAutoTable).toHaveBeenCalledTimes(2)
         })
     })
 })

@@ -24,8 +24,8 @@ A modern, production-ready web application for generating, tracking, and exporti
 
 ### Prerequisites
 
-- **Node.js** 24.x
-- **pnpm** 10.x
+- **Node.js** 26.x (26.13 or later)
+- **pnpm** 12.x
 - **Docker** (optional)
 
 ### Installation
@@ -63,8 +63,8 @@ Built with a cutting-edge stack for performance and developer experience:
 
 | Category | Technology |
 | :--- | :--- |
-| **Framework** | React 19 + TypeScript 5.9 |
-| **Bundler** | Vite 7 |
+| **Framework** | React 19 + TypeScript 6.0 |
+| **Bundler** | Vite 8 |
 | **Styling** | TailwindCSS 4 |
 | **State** | Zustand 5 |
 | **i18n** | i18next |

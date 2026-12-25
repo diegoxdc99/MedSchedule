@@ -15,8 +15,8 @@ export default function DoseRow({ dose, index }: DoseRowProps) {
     const { use24h, language, toggleDoseTaken } = useScheduleStore()
 
     const hour = dose.dateTime.getHours()
-    let timeColorClass = ''
-    let timeIcon = ''
+    let timeColorClass: string
+    let timeIcon: string
 
     if (hour >= 5 && hour < 12) {
         // Morning: Blue
