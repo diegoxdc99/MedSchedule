@@ -93,6 +93,7 @@ vi.mock('../store/useScheduleStore', () => ({
 describe('ConfigPanel', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        storeState.showFormErrors = false
     })
 
     it('should render form with all sections', () => {
@@ -199,7 +200,7 @@ describe('ConfigPanel', () => {
             render(<ConfigPanel />)
             fireEvent.click(screen.getByTestId('generate-btn'))
             expect(confirm).not.toHaveBeenCalled()
-            expect(screen.getByRole('alert')).toBeInTheDocument()
+            expect(mockGenerateDoses).not.toHaveBeenCalled()
         })
     })
 
