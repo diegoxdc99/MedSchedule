@@ -17,7 +17,7 @@ export type ScheduleErrors = Partial<Record<ScheduleField, string>>
 const isWholePositive = (value: number): boolean => Number.isSafeInteger(value) && value > 0
 
 export function isValidInterval(hours: number): boolean {
-    return isWholePositive(hours) && hours <= MAX_INTERVAL_HOURS
+    return hours > 0 && hours <= MAX_INTERVAL_HOURS
 }
 
 function isValidDate(value: string): boolean {

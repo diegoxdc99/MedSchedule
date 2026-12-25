@@ -20,7 +20,7 @@ describe('validateSchedule', () => {
         ['medicationName', ['', '   '], 'validation.medicationRequired'],
         ['startDate', ['', '0002-01-15', '20240-01-15', '2024-02-30', '2024-13-01', '1999-12-31', '2101-01-01'], 'validation.invalidDate'],
         ['startTime', ['', '24:00', '08:60', '8:00'], 'validation.invalidTime'],
-        ['intervalHours', [NaN, 0, -1, 1.5, Infinity, MAX_INTERVAL_HOURS + 1], 'validation.invalidInterval'],
+        ['intervalHours', [NaN, 0, -1, Infinity, MAX_INTERVAL_HOURS + 1], 'validation.invalidInterval'],
         ['durationValue', [NaN, 0, -1, 2.5, Infinity], 'validation.invalidDuration'],
     ])('should reject an invalid %s', (field, values, message) => {
         for (const value of values) {
@@ -33,6 +33,11 @@ describe('validateSchedule', () => {
             ...valid, medicationName: '', startDate: '', startTime: '', intervalHours: NaN, durationValue: NaN,
         })
         expect(Object.keys(errors)).toEqual(['medicationName', 'startDate', 'startTime', 'intervalHours', 'durationValue'])
+    })
+
+    it('should accept fractions of an hour', () => {
+        expect(validateSchedule({ ...valid, intervalHours: 1.5 })).toEqual({})
+        expect(validateSchedule({ ...valid, intervalHours: 1e-9 })).toEqual({ durationValue: 'validation.tooManyDoses' })
     })
 
     it('should accept a leap day', () => {

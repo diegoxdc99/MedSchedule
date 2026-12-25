@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
@@ -30,17 +29,17 @@ export default function ConfigPanel() {
         durationValue,
         setDurationValue,
         doses,
+        showFormErrors,
+        setShowFormErrors,
         generateDoses,
         language,
         use24h,
     } = useScheduleStore()
 
-    const [showErrors, setShowErrors] = useState(false)
-
     const form = { medicationName, startDate, startTime, intervalHours, durationType, durationValue }
     const problems = validateSchedule(form)
     const invalidFields = Object.keys(problems) as ScheduleField[]
-    const errors: ScheduleErrors = showErrors ? problems : {}
+    const errors: ScheduleErrors = showFormErrors ? problems : {}
 
     // The end date does not depend on the name
     const canEstimateEnd = invalidFields.every((field) => field === 'medicationName')
@@ -54,11 +53,11 @@ export default function ConfigPanel() {
 
     const handleGenerate = () => {
         if (invalidFields.length > 0) {
-            setShowErrors(true)
+            setShowFormErrors(true)
             document.getElementById(fieldId(invalidFields[0]))?.focus()
             return
         }
-        setShowErrors(false)
+        setShowFormErrors(false)
 
         const takenCount = doses.filter((dose) => dose.taken).length
         if (takenCount > 0 && !window.confirm(t('config.regenerateConfirm', { count: takenCount }))) return
@@ -176,7 +175,8 @@ export default function ConfigPanel() {
                                 <div className="relative flex-grow focus-within:z-10">
                                     <input
                                         type="number"
-                                        min={1}
+                                        min={0}
+                                        step="any"
                                         max={MAX_INTERVAL_HOURS}
                                         value={toInputValue(intervalHours)}
                                         onChange={(e) => setIntervalHours(e.target.valueAsNumber)}

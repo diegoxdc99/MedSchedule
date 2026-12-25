@@ -14,7 +14,7 @@ const mockSetDurationValue = vi.fn()
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string) => {
+        t: (key: string, options?: { count?: number }) => {
             const map: Record<string, string> = {
                 'config.heading': 'Configure Schedule',
                 'config.description': 'Define the medication parameters.',
@@ -37,7 +37,7 @@ vi.mock('react-i18next', () => ({
                 'config.generateSchedule': 'Generate Schedule',
                 'config.estimatedEnd': 'Estimated End',
             }
-            return map[key] ?? key
+            return map[key] ?? (options?.count === undefined ? key : `${key} ${options.count}`)
         },
     }),
 }))
@@ -58,6 +58,8 @@ const storeState: {
     durationValue: number
     setDurationValue: typeof mockSetDurationValue
     doses: Dose[]
+    showFormErrors: boolean
+    setShowFormErrors: (show: boolean) => void
     generateDoses: typeof mockGenerateDoses
     language: string
 } = {
@@ -76,6 +78,8 @@ const storeState: {
     durationValue: 5,
     setDurationValue: mockSetDurationValue,
     doses: [],
+    showFormErrors: false,
+    setShowFormErrors: (show) => { storeState.showFormErrors = show },
     generateDoses: mockGenerateDoses,
     language: 'en',
 }
@@ -182,6 +186,7 @@ describe('ConfigPanel', () => {
 
             fireEvent.click(screen.getByTestId('generate-btn'))
             expect(mockGenerateDoses).not.toHaveBeenCalled()
+            expect(confirm).toHaveBeenCalledWith('config.regenerateConfirm 1')
 
             fireEvent.click(screen.getByTestId('generate-btn'))
             expect(confirm).toHaveBeenCalledTimes(2)
@@ -204,10 +209,11 @@ describe('ConfigPanel', () => {
 
         it('should not generate, explain the problem and focus the first invalid field', () => {
             Object.assign(storeState, { medicationName: ' ', durationValue: 0 })
-            render(<ConfigPanel />)
+            const { rerender } = render(<ConfigPanel />)
             expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
             fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
 
             expect(mockGenerateDoses).not.toHaveBeenCalled()
             const name = screen.getByLabelText('Medication Name')
@@ -222,6 +228,7 @@ describe('ConfigPanel', () => {
             storeState.medicationName = ''
             const { rerender } = render(<ConfigPanel />)
             fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
             expect(screen.getByRole('alert')).toBeInTheDocument()
 
             storeState.medicationName = 'Ibuprofen'
@@ -248,9 +255,12 @@ describe('ConfigPanel', () => {
             fireEvent.change(screen.getByTestId('interval-hours'), { target: { value: '' } })
             expect(mockSetIntervalHours).toHaveBeenCalledWith(NaN)
 
-            storeState.durationValue = NaN
+            // jsdom shows NaN as empty too, but React warns about it
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+            Object.assign(storeState, { durationValue: NaN, intervalHours: NaN })
             render(<ConfigPanel />)
-            expect(screen.getAllByTestId('duration-value')[1]).toHaveValue(null)
+            expect(consoleError).not.toHaveBeenCalled()
+            consoleError.mockRestore()
         })
     })
 

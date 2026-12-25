@@ -17,6 +17,7 @@ export interface ScheduleState {
     intervalHours: number
     durationType: DurationType
     durationValue: number
+    showFormErrors: boolean
 
     // Generated doses
     doses: Dose[]
@@ -34,6 +35,7 @@ export interface ScheduleState {
     setIntervalHours: (hours: number) => void
     setDurationType: (type: DurationType) => void
     setDurationValue: (value: number) => void
+    setShowFormErrors: (show: boolean) => void
     generateDoses: () => void
     toggleDoseTaken: (id: string) => void
     addManualDose: () => void
@@ -98,6 +100,7 @@ export const useScheduleStore = create<ScheduleState>()(
     persist(
         (set, get) => ({
             ...getEmptySchedule(),
+            showFormErrors: false,
 
             // Settings
             use24h: getInitialUse24h(),
@@ -112,6 +115,7 @@ export const useScheduleStore = create<ScheduleState>()(
             setIntervalHours: (hours) => set({ intervalHours: hours }),
             setDurationType: (type) => set({ durationType: type }),
             setDurationValue: (value) => set({ durationValue: value }),
+            setShowFormErrors: (show) => set({ showFormErrors: show }),
 
             generateDoses: () => {
                 const state = get()
@@ -162,7 +166,7 @@ export const useScheduleStore = create<ScheduleState>()(
                 }))
             },
 
-            clearSchedule: () => set(getEmptySchedule()),
+            clearSchedule: () => set({ ...getEmptySchedule(), showFormErrors: false }),
 
             setUse24h: (use24h) => {
                 localStorage.setItem('medschedule-use24h', String(use24h))
