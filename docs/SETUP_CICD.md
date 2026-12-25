@@ -33,13 +33,12 @@ You need to give GitHub the secrets to access Docker Hub.
 3.  In the left sidebar, click **Secrets and variables** -> **Actions**.
 4.  Click **New repository secret**.
 
-Add the following three secrets:
+Add the following two secrets:
 
 | Name | Value | Description |
 | :--- | :--- | :--- |
 | `DOCKERHUB_USERNAME` | `diegoxdc99` | Your Docker Hub username (NOT your email). |
 | `DOCKERHUB_TOKEN` | `dckr_pat_...` | The long token you copied from Docker Hub in Step 1.2. |
-| `GH_TOKEN` | `github_pat_...` | GitHub token with write access to contents, issues and pull requests of this repository. |
 
 ### Step 2.2: (Optional) Branch Protection
 To enforce "Senior" practices, prevent direct pushes to `main`.
