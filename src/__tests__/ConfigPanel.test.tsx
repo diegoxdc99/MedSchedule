@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ConfigPanel from '../components/ConfigPanel'
 
@@ -56,6 +56,8 @@ const storeState: {
     setDurationType: typeof mockSetDurationType
     durationValue: number
     setDurationValue: typeof mockSetDurationValue
+    showFormErrors: boolean
+    setShowFormErrors: (show: boolean) => void
     generateDoses: typeof mockGenerateDoses
     language: string
 } = {
@@ -73,6 +75,8 @@ const storeState: {
     setDurationType: mockSetDurationType,
     durationValue: 5,
     setDurationValue: mockSetDurationValue,
+    showFormErrors: false,
+    setShowFormErrors: (show) => { storeState.showFormErrors = show },
     generateDoses: mockGenerateDoses,
     language: 'en',
 }
@@ -154,6 +158,67 @@ describe('ConfigPanel', () => {
         render(<ConfigPanel />)
         fireEvent.click(screen.getByTestId('generate-btn'))
         expect(mockGenerateDoses).toHaveBeenCalled()
+    })
+
+    describe('with invalid values', () => {
+        const validState = { ...storeState }
+        afterEach(() => Object.assign(storeState, validState))
+
+        it('should not generate, explain the problem and focus the first invalid field', () => {
+            Object.assign(storeState, { medicationName: ' ', durationValue: 0 })
+            const { rerender } = render(<ConfigPanel />)
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
+
+            expect(mockGenerateDoses).not.toHaveBeenCalled()
+            const name = screen.getByLabelText('Medication Name')
+            expect(name).toHaveFocus()
+            expect(name).toBeInvalid()
+            expect(name).toHaveAccessibleDescription('validation.medicationRequired')
+            expect(screen.getByTestId('duration-value')).toHaveAccessibleDescription('validation.invalidDuration')
+            expect(screen.getByTestId('interval-hours')).toBeValid()
+        })
+
+        it('should clear the message once the value is fixed', () => {
+            storeState.medicationName = ''
+            const { rerender } = render(<ConfigPanel />)
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
+            expect(screen.getByRole('alert')).toBeInTheDocument()
+
+            storeState.medicationName = 'Ibuprofen'
+            rerender(<ConfigPanel />)
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+        })
+
+        it.each([
+            { startDate: '', durationType: 'quantity' },
+            { startTime: '' },
+            { intervalHours: NaN },
+            { durationValue: 1e9 },
+        ])('should hide the estimated end with %o', (values) => {
+            Object.assign(storeState, values)
+            render(<ConfigPanel />)
+            expect(screen.queryByText('Estimated End:')).not.toBeInTheDocument()
+        })
+
+        it('should keep an emptied number field empty', () => {
+            render(<ConfigPanel />)
+            fireEvent.change(screen.getByTestId('interval-hours'), { target: { value: '' } })
+            expect(mockSetIntervalHours).toHaveBeenCalledWith(NaN)
+
+            // jsdom shows NaN as empty too, but React warns about it
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+            Object.assign(storeState, { durationValue: NaN, intervalHours: NaN })
+            render(<ConfigPanel />)
+            expect(consoleError).not.toHaveBeenCalled()
+            consoleError.mockRestore()
+        })
     })
 
     it('should show estimated end', () => {

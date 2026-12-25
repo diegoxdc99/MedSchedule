@@ -5,6 +5,7 @@ import DoseRow from './DoseRow'
 import PrintDialog from './PrintDialog'
 import { PrintTemplate } from './PrintTemplate'
 import { downloadIcsFile } from '../utils/calendarExport'
+import { isValidInterval } from '../utils/scheduleValidation'
 import { usePdfExport } from '../hooks/usePdfExport'
 
 export const ScheduleTable = () => {
@@ -199,7 +200,8 @@ export const ScheduleTable = () => {
                             <div className="px-6 py-4 no-print">
                                 <button
                                     onClick={addManualDose}
-                                    className="w-full py-3 border-2 border-dashed border-slate-200 dark:border-slate-700/50 rounded-lg text-slate-400 dark:text-slate-500 font-bold text-sm hover:border-primary hover:text-primary dark:hover:text-blue-400 dark:hover:border-blue-400 transition-all duration-300 flex items-center justify-center gap-2"
+                                    disabled={!isValidInterval(intervalHours)}
+                                    className="disabled:opacity-40 disabled:cursor-not-allowed w-full py-3 border-2 border-dashed border-slate-200 dark:border-slate-700/50 rounded-lg text-slate-400 dark:text-slate-500 font-bold text-sm hover:border-primary hover:text-primary dark:hover:text-blue-400 dark:hover:border-blue-400 transition-all duration-300 flex items-center justify-center gap-2"
                                     data-testid="add-dose"
                                 >
                                     <span className="material-icons-round">add</span>
