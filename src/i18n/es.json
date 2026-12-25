@@ -41,6 +41,8 @@
         "pending": "Pendiente",
         "deleteDose": "Eliminar dosis {{number}}",
         "removeLast": "Quitar Última",
+        "clear": "Limpiar",
+        "clearConfirm": "¿Borrar el horario y todas las tomas registradas? No se puede deshacer.",
         "exportCalendar": "Exportar a Calendario",
         "googleCalendar": "Google Calendar",
         "outlook": "Outlook",

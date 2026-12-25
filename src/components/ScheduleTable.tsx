@@ -15,6 +15,7 @@ export const ScheduleTable = () => {
         patientName,
         removeLastDose,
         addManualDose,
+        clearSchedule,
         intervalHours,
     } = useScheduleStore()
 
@@ -38,6 +39,10 @@ export const ScheduleTable = () => {
                 )
             }
         }, 100)
+    }
+
+    const handleClear = () => {
+        if (window.confirm(t('schedule.clearConfirm'))) clearSchedule()
     }
 
     const getPrescriptionDetails = () => {
@@ -110,6 +115,21 @@ export const ScheduleTable = () => {
                             remove_circle_outline
                         </span>
                         <span className="hidden sm:inline">{t('schedule.removeLast')}</span>
+                    </button>
+
+                    {/* Clear Schedule */}
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        disabled={(doses.length === 0 && !medicationName && !patientName) || isGeneratingPdf}
+                        aria-label={t('schedule.clear')}
+                        className="bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-600 text-text-primary-light dark:text-text-primary-dark font-semibold py-2 px-4 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-200 flex items-center gap-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                        data-testid="clear-schedule"
+                    >
+                        <span className="material-icons-round text-lg text-slate-400 dark:text-slate-500">
+                            delete_sweep
+                        </span>
+                        <span className="hidden sm:inline">{t('schedule.clear')}</span>
                     </button>
 
                     {/* Error Message */}

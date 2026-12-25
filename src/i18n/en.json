@@ -41,6 +41,8 @@
         "pending": "Pending",
         "deleteDose": "Delete dose {{number}}",
         "removeLast": "Remove Last",
+        "clear": "Clear",
+        "clearConfirm": "Clear the schedule and all tracked doses? This cannot be undone.",
         "exportCalendar": "Export to Calendar",
         "googleCalendar": "Google Calendar",
         "outlook": "Outlook",

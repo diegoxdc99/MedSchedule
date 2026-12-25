@@ -13,6 +13,7 @@ A modern, production-ready web application for generating, tracking, and exporti
 
 - **📅 Smart Scheduling**: Calculate doses by duration (days) or fixed quantity.
 - **💊 Dose Tracking**: Mark doses as taken with interactive checkboxes and progress tracking.
+- **💾 Local Persistence**: Your schedule and progress stay in your browser after a reload, and never leave your device.
 - **📄 PDF Export**: Generate professional, printable schedules in 1 or 2-column layouts.
 - **📆 Calendar Integration**: Export directly to Google Calendar, Outlook, or .ics files.
 - **🌙 Dark/Light Theme**: First-class dark mode support with system preference detection.

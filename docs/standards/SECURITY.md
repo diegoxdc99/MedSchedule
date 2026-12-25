@@ -16,6 +16,7 @@
 ## 4. Sensitive Data
 - **No Hardcoded Secrets**: NEVER commit API keys, passwords, or tokens to git. Use `.env` files.
 - **Local Storage**: Do not store sensitive data (PII, tokens) in LocalStorage/SessionStorage if possible. Use HttpOnly cookies or memory storage.
+  - *Accepted exception*: the schedule (medication, patient name and doses) is kept in LocalStorage because the app has no backend. It never leaves the browser, and the **Clear** button removes it.
 
 ## 5. Network Security
 - **HTTPS**: Start all URLs with `https://`.

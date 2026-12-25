@@ -5,6 +5,7 @@ import { type Dose } from '../utils/doseCalculator'
 
 const mockRemoveLastDose = vi.fn()
 const mockAddManualDose = vi.fn()
+const mockClearSchedule = vi.fn()
 
 const testDoses: Dose[] = [
     { id: 'dose-1', number: 1, dateTime: new Date(2024, 0, 15, 8, 0), taken: false },
@@ -51,6 +52,7 @@ const storeState = {
     patientName: 'John',
     removeLastDose: mockRemoveLastDose,
     addManualDose: mockAddManualDose,
+    clearSchedule: mockClearSchedule,
     use24h: false,
     language: 'en',
     toggleDoseTaken: vi.fn(),
@@ -124,6 +126,18 @@ describe('ScheduleTable', () => {
         render(<ScheduleTable />)
         fireEvent.click(screen.getByTestId('add-dose'))
         expect(mockAddManualDose).toHaveBeenCalled()
+    })
+
+    it('should clear the schedule only after confirmation', () => {
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+        render(<ScheduleTable />)
+
+        fireEvent.click(screen.getByTestId('clear-schedule'))
+        expect(mockClearSchedule).not.toHaveBeenCalled()
+
+        fireEvent.click(screen.getByTestId('clear-schedule'))
+        expect(mockClearSchedule).toHaveBeenCalledTimes(1)
+        confirm.mockRestore()
     })
 
     it('should show empty state when no doses', () => {
