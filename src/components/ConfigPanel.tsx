@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { getEstimatedEnd } from '../utils/doseCalculator'
 import { formatEstimatedEnd } from '../utils/dateFormat'
+import { countAllDoses, countTaken, hasMedicationNamed, hasSameSchedule } from '../utils/medications'
 import { type ScheduleErrors, type ScheduleField, MAX_INTERVAL_HOURS, validateSchedule } from '../utils/scheduleValidation'
 import FieldError from './FieldError'
 
@@ -28,16 +30,21 @@ export default function ConfigPanel() {
         setDurationType,
         durationValue,
         setDurationValue,
-        doses,
+        medications,
+        editingId,
         showFormErrors,
         setShowFormErrors,
-        generateDoses,
+        saveMedication,
+        cancelEdit,
         language,
         use24h,
     } = useScheduleStore()
 
     const form = { medicationName, startDate, startTime, intervalHours, durationType, durationValue }
-    const problems = validateSchedule(form)
+    const editing = medications.find((medication) => medication.id === editingId)
+    const keepsDoses = editing !== undefined && hasSameSchedule(editing, form)
+    const otherDoses = countAllDoses(medications.filter((medication) => medication !== editing))
+    const problems = validateSchedule(form, keepsDoses ? 0 : otherDoses)
     const invalidFields = Object.keys(problems) as ScheduleField[]
     const errors: ScheduleErrors = showFormErrors ? problems : {}
 
@@ -51,18 +58,29 @@ export default function ConfigPanel() {
         'aria-describedby': errors[field] ? errorId(field) : undefined,
     })
 
-    const handleGenerate = () => {
+    const handleSubmit = () => {
         if (invalidFields.length > 0) {
             setShowFormErrors(true)
             document.getElementById(fieldId(invalidFields[0]))?.focus()
             return
         }
-        setShowFormErrors(false)
 
-        const takenCount = doses.filter((dose) => dose.taken).length
-        if (takenCount > 0 && !window.confirm(t('config.regenerateConfirm', { count: takenCount }))) return
-        generateDoses()
+        const lostCount = editing && !keepsDoses ? countTaken(editing) : 0
+        if (lostCount > 0 && !window.confirm(t('config.regenerateConfirm', { count: lostCount }))) return
+
+        const isRepeated = !editing && hasMedicationNamed(medications, medicationName)
+        if (isRepeated && !window.confirm(t('config.repeatedConfirm', { name: medicationName.trim() }))) return
+        saveMedication()
     }
+
+    let submitLabel = t('config.generateSchedule')
+    if (editing) submitLabel = t('config.saveChanges')
+    else if (medications.length > 0) submitLabel = t('config.addMedication')
+
+    // On small screens the form is above the list, out of view
+    useEffect(() => {
+        if (editingId) document.getElementById(fieldId('medicationName'))?.focus()
+    }, [editingId])
 
     return (
         <section className="lg:col-span-4 flex flex-col gap-6 no-print">
@@ -263,14 +281,25 @@ export default function ConfigPanel() {
                 {/* Generate Button */}
                 <div className="mt-auto pt-4">
                     <button
-                        onClick={handleGenerate}
+                        onClick={handleSubmit}
                         className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-3 px-6 rounded-lg shadow-lg shadow-primary/30 hover:shadow-primary/40 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-2 group relative overflow-hidden"
                         data-testid="generate-btn"
                     >
                         <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
                         <span className="material-icons-round">auto_awesome</span>
-                        {t('config.generateSchedule')}
+                        {submitLabel}
                     </button>
+
+                    {editing && (
+                        <button
+                            type="button"
+                            onClick={cancelEdit}
+                            className="w-full mt-3 py-2.5 px-6 rounded-lg border border-slate-200 dark:border-slate-600 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                            data-testid="cancel-edit"
+                        >
+                            {t('config.cancelEdit')}
+                        </button>
+                    )}
 
                     {estimatedEnd && (
                         <div className="mt-4 flex items-center justify-center gap-2 text-xs text-text-secondary-light dark:text-text-secondary-dark animate-fade-in-up">

@@ -1,202 +1,136 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { ScheduleTable } from '../components/ScheduleTable'
-import { type Dose } from '../utils/doseCalculator'
+import { useScheduleStore } from '../store/useScheduleStore'
+import { buildMedications, resetSchedule } from '../test/schedule'
 
-const mockRemoveLastDose = vi.fn()
-const mockAddManualDose = vi.fn()
-const mockClearSchedule = vi.fn()
 const { mockExportPdf, mockDownloadIcs, pdfState } = vi.hoisted(() => ({
     mockExportPdf: vi.fn(),
     mockDownloadIcs: vi.fn(),
     pdfState: { isGenerating: false, error: null as string | null },
 }))
 
-const testDoses: Dose[] = [
-    { id: 'dose-1', number: 1, dateTime: new Date(2024, 0, 15, 8, 0), taken: false },
-    { id: 'dose-2', number: 2, dateTime: new Date(2024, 0, 15, 16, 0), taken: true },
-]
+vi.mock('../utils/calendarExport', () => ({ downloadIcsFile: mockDownloadIcs }))
+vi.mock('../hooks/usePdfExport', () => ({ usePdfExport: () => ({ exportPdf: mockExportPdf, ...pdfState }) }))
 
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string) => {
-            const map: Record<string, string> = {
-                'schedule.heading': 'Medication Schedule',
-                'schedule.columnNumber': '#',
-                'schedule.columnDate': 'Date',
-                'schedule.columnTime': 'Time',
-                'schedule.columnStatus': 'Status',
-                'schedule.columnActions': 'Actions',
-                'schedule.removeLast': 'Remove Last',
-                'schedule.addDose': 'Add Dose',
-                'schedule.downloadIcs': 'Download ICS',
-                'schedule.printPdf': 'Print PDF',
-                'config.description': 'Generate your schedule',
-                'schedule.forPatient': 'for',
-                'config.repeatEvery': 'Every',
-                'config.hoursUnit': 'hours',
-                'print.title': 'Print Schedule',
-                'print.subtitle': 'Print Subtitle',
-                'print.patient': 'Print Patient',
-                'print.prescription': 'Print Prescription',
-                'print.stayHealthy': 'Print Healthy',
-                'print.done': 'Print Done',
-                'print.date': 'Print Date',
-                'print.time': 'Print Time',
-                'print.columnNumber': 'Print #',
-            }
-            return map[key] ?? key
-        },
-        i18n: { language: 'en' },
-    }),
-}))
-
-const storeState = {
-    doses: testDoses,
-    medicationName: 'Amoxicillin',
-    patientName: 'John',
-    removeLastDose: mockRemoveLastDose,
-    addManualDose: mockAddManualDose,
-    clearSchedule: mockClearSchedule,
-    use24h: false,
-    language: 'en',
-    toggleDoseTaken: vi.fn(),
-    prescriptionDetails: 'Every 8 hours',
-    intervalHours: 8,
-}
-
-vi.mock('../store/useScheduleStore', () => ({
-    useScheduleStore: vi.fn((selector) => {
-        return selector ? selector(storeState) : storeState
-    }),
-}))
-
-vi.mock('../utils/calendarExport', () => ({
-    downloadIcsFile: mockDownloadIcs,
-}))
-
-vi.mock('../hooks/usePdfExport', () => ({
-    usePdfExport: () => ({
-        exportPdf: mockExportPdf,
-        ...pdfState,
-    }),
-}))
+const store = () => useScheduleStore.getState()
+const click = (testId: string) => fireEvent.click(screen.getByTestId(testId))
+const rows = () => within(screen.getByTestId('dose-list')).queryAllByTestId(/^dose-row-/)
 
 describe('ScheduleTable', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.clearAllMocks()
-        storeState.doses = testDoses
-        pdfState.isGenerating = false
-        pdfState.error = null
+        Object.assign(pdfState, { isGenerating: false, error: null })
+        await resetSchedule({ patientName: 'John', medications: buildMedications({ name: 'Amoxicillin' }) })
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('should show the patient, the medication and its doses', () => {
+        render(<ScheduleTable />)
+        expect(screen.getByRole('heading', { name: 'Medication Schedule' })).toBeInTheDocument()
+        expect(within(screen.getByTestId('schedule-header')).getByText('John')).toBeInTheDocument()
+        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours · 0/3 taken')
+        expect(rows()).toHaveLength(3)
     })
 
-    it('should render heading', () => {
+    it('should not repeat the name in every row with a single medication', () => {
         render(<ScheduleTable />)
-        expect(screen.getByText('Medication Schedule')).toBeInTheDocument()
+        expect(rows()[0]).not.toHaveTextContent('Amoxicillin')
     })
 
-    it('should show medication and patient info', () => {
+    it('should mix several medications by time and name each row', () => {
+        useScheduleStore.setState({
+            medications: buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen', startTime: '10:00' }),
+        })
         render(<ScheduleTable />)
-        const header = screen.getByTestId('schedule-header')
-        expect(within(header).getByText('Amoxicillin')).toBeInTheDocument()
-        expect(within(header).getByText(/John/)).toBeInTheDocument()
+        expect(rows().map((row) => /Amoxicillin|Ibuprofen/.exec(row.textContent)?.[0])).toEqual([
+            'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen', 'Amoxicillin', 'Ibuprofen',
+        ])
     })
 
-    it('should render table columns', () => {
+    it('should not offer to remove the last dose of an unnamed medication', () => {
+        useScheduleStore.setState({ medications: buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen' }) })
         render(<ScheduleTable />)
-        expect(screen.getByText('#')).toBeInTheDocument()
-        expect(screen.getByText('Date')).toBeInTheDocument()
-        expect(screen.getByText('Time')).toBeInTheDocument()
-        expect(screen.getByText('Status')).toBeInTheDocument()
+        expect(screen.queryByTestId('remove-last')).not.toBeInTheDocument()
     })
 
-    it('should render remove last button', () => {
-        render(<ScheduleTable />)
-        expect(screen.getByTestId('remove-last')).toBeInTheDocument()
+    it('should measure the PDF pages again when the header changes', () => {
+        let pageHeight = 1000
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => pageHeight)
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(36)
+        const { container } = render(<ScheduleTable />)
+        expect(container.querySelectorAll('.print-sheet')).toHaveLength(1)
+
+        // Space for a single row per page
+        pageHeight = 36 + 2 * 40
+        act(() => store().setPatientName('A very long name'))
+        expect(container.querySelectorAll('.print-sheet')).toHaveLength(3)
     })
 
-    it('should call removeLastDose when clicked', () => {
+    it('should add a dose to the chosen medication', () => {
+        useScheduleStore.setState({ medications: buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen' }) })
         render(<ScheduleTable />)
-        fireEvent.click(screen.getByTestId('remove-last'))
-        expect(mockRemoveLastDose).toHaveBeenCalled()
+        fireEvent.click(screen.getByRole('button', { name: /Add dose of Ibuprofen/ }))
+        expect(store().medications.map(({ doses }) => doses.length)).toEqual([3, 4])
     })
 
-    it('should render add dose button', () => {
+    it('should allow adding a dose after removing all of them', () => {
         render(<ScheduleTable />)
-        expect(screen.getByTestId('add-dose')).toBeInTheDocument()
-    })
+        for (let i = 0; i < 3; i++) click('remove-last')
+        expect(rows()).toHaveLength(0)
+        expect(screen.getByTestId('remove-last')).toBeDisabled()
+        expect(screen.getByTestId('print-pdf-btn')).toBeDisabled()
 
-    it('should call addManualDose when add button clicked', () => {
-        render(<ScheduleTable />)
-        fireEvent.click(screen.getByTestId('add-dose'))
-        expect(mockAddManualDose).toHaveBeenCalled()
-    })
-
-    it('should not add doses while the interval is not valid', () => {
-        storeState.intervalHours = NaN
-        render(<ScheduleTable />)
-        expect(screen.getByTestId('add-dose')).toBeDisabled()
-        storeState.intervalHours = 8
+        click('add-dose-med-1')
+        expect(rows()).toHaveLength(1)
     })
 
     it('should clear the schedule only after confirmation', () => {
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+        vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
         render(<ScheduleTable />)
 
-        fireEvent.click(screen.getByTestId('clear-schedule'))
-        expect(mockClearSchedule).not.toHaveBeenCalled()
+        click('clear-schedule')
+        expect(store().medications).toHaveLength(1)
 
-        fireEvent.click(screen.getByTestId('clear-schedule'))
-        expect(mockClearSchedule).toHaveBeenCalledTimes(1)
-        confirm.mockRestore()
+        click('clear-schedule')
+        expect(store().medications).toHaveLength(0)
+        expect(screen.getByTestId('clear-schedule')).toBeDisabled()
+        expect(screen.queryByTestId('medication-list')).not.toBeInTheDocument()
+        expect(screen.getByTestId('dose-list')).toHaveTextContent('Define the medication parameters')
     })
 
-    it('should show empty state when no doses', () => {
-        storeState.doses = []
+    it.each([
+        ['Amoxicillin_500mg', [{ name: 'Amoxicillin 500mg' }]],
+        ['schedule', [{ name: 'Amoxicillin' }, { name: 'Ibuprofen' }]],
+    ])('should export the PDF as %s and close the dialog', async (fileName, items) => {
+        useScheduleStore.setState({ medications: buildMedications(...items) })
         render(<ScheduleTable />)
-        expect(screen.getByText('Generate your schedule')).toBeInTheDocument()
-    })
-
-    it('should render export calendar button', () => {
-        render(<ScheduleTable />)
-        expect(screen.getByTestId('calendar-export-btn')).toBeInTheDocument()
-    })
-
-    it('should render print/pdf button', () => {
-        render(<ScheduleTable />)
-        expect(screen.getByTestId('print-pdf-btn')).toBeInTheDocument()
-    })
-
-    it('should export the PDF with the chosen layout and close the dialog', async () => {
-        render(<ScheduleTable />)
-        fireEvent.click(screen.getByTestId('print-pdf-btn'))
-        fireEvent.click(screen.getByTestId('pdf-2col'))
-        fireEvent.click(screen.getByTestId('pdf-export'))
+        click('print-pdf-btn')
+        click('pdf-2col')
+        click('pdf-export')
 
         expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
-        await vi.waitFor(() =>
-            expect(mockExportPdf).toHaveBeenCalledWith(expect.any(HTMLElement), 'Amoxicillin')
-        )
+        await vi.waitFor(() => expect(mockExportPdf).toHaveBeenCalledWith(expect.any(HTMLElement), fileName))
     })
 
     it('should close the print dialog without exporting', () => {
         render(<ScheduleTable />)
-        fireEvent.click(screen.getByTestId('print-pdf-btn'))
-        fireEvent.click(screen.getByTestId('pdf-cancel'))
+        click('print-pdf-btn')
+        click('pdf-cancel')
         expect(screen.queryByTestId('print-dialog')).not.toBeInTheDocument()
         expect(mockExportPdf).not.toHaveBeenCalled()
     })
 
     it('should download the calendar', () => {
         render(<ScheduleTable />)
-        fireEvent.click(screen.getByTestId('calendar-export-btn'))
-        expect(mockDownloadIcs).toHaveBeenCalledWith(testDoses, 'Amoxicillin', 'John', expect.any(Function))
+        click('calendar-export-btn')
+        expect(mockDownloadIcs).toHaveBeenCalledWith(store().medications, 'John', expect.any(Function))
     })
 
     it('should block exports while the PDF is being generated', () => {
         pdfState.isGenerating = true
         render(<ScheduleTable />)
-        expect(screen.getByText('schedule.generatingPdf')).toBeInTheDocument()
+        expect(screen.getByText('Generating...')).toBeInTheDocument()
         expect(screen.getByTestId('print-pdf-btn')).toBeDisabled()
     })
 
@@ -204,11 +138,5 @@ describe('ScheduleTable', () => {
         pdfState.error = 'Canvas failed'
         render(<ScheduleTable />)
         expect(screen.getByText('Canvas failed')).toBeInTheDocument()
-    })
-
-    it('should render dose rows for each dose', () => {
-        render(<ScheduleTable />)
-        expect(screen.getByTestId('dose-row-1')).toBeInTheDocument()
-        expect(screen.getByTestId('dose-row-2')).toBeInTheDocument()
     })
 })

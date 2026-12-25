@@ -16,7 +16,7 @@ export type ScheduleErrors = Partial<Record<ScheduleField, string>>
 
 const isWholePositive = (value: number): boolean => Number.isSafeInteger(value) && value > 0
 
-export function isValidInterval(hours: number): boolean {
+function isValidInterval(hours: number): boolean {
     return hours > 0 && hours <= MAX_INTERVAL_HOURS
 }
 
@@ -39,8 +39,9 @@ function countDoses({ durationType, durationValue, intervalHours }: ScheduleInpu
 
 /**
  * Check a schedule form without generating it, so huge values are rejected cheaply.
+ * `otherDoses` are the ones already in the schedule, which share the same limit.
  */
-export function validateSchedule(form: ScheduleForm): ScheduleErrors {
+export function validateSchedule(form: ScheduleForm, otherDoses = 0): ScheduleErrors {
     const errors: ScheduleErrors = {}
 
     if (!form.medicationName.trim()) errors.medicationName = 'validation.medicationRequired'
@@ -50,7 +51,7 @@ export function validateSchedule(form: ScheduleForm): ScheduleErrors {
 
     if (!isWholePositive(form.durationValue)) {
         errors.durationValue = 'validation.invalidDuration'
-    } else if (!errors.intervalHours && countDoses(form) > MAX_DOSES) {
+    } else if (!errors.intervalHours && countDoses(form) + otherDoses > MAX_DOSES) {
         errors.durationValue = 'validation.tooManyDoses'
     }
 
