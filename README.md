@@ -15,7 +15,7 @@ A modern, production-ready web application for generating, tracking, and exporti
 - **💊 Dose Tracking**: Mark doses as taken with interactive checkboxes and progress tracking.
 - **💾 Local Persistence**: Your schedule and progress stay in your browser after a reload, and never leave your device.
 - **📄 PDF Export**: Generate professional, printable schedules in 1 or 2-column layouts.
-- **📆 Calendar Integration**: Export directly to Google Calendar, Outlook, or .ics files.
+- **📆 Calendar Integration**: Download an .ics file with every dose, ready to import into Google Calendar, Outlook or Apple Calendar.
 - **🌙 Dark/Light Theme**: First-class dark mode support with system preference detection.
 - **🌍 Internationalization**: Fully localized in English and Spanish.
 - **⏰ Flexible Time Formats**: Toggle seamlessly between 12h/24h time display.
@@ -70,7 +70,7 @@ Built with a cutting-edge stack for performance and developer experience:
 | **State** | Zustand 5 |
 | **i18n** | i18next |
 | **Dates** | date-fns 4 |
-| **PDF** | jsPDF + jspdf-autotable |
+| **PDF** | jsPDF + html2canvas |
 | **Testing** | Vitest + React Testing Library |
 | **Container** | Docker + Nginx |
 

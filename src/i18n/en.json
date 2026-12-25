@@ -43,9 +43,6 @@
         "removeLast": "Remove Last",
         "clear": "Clear",
         "clearConfirm": "Clear the schedule and all tracked doses? This cannot be undone.",
-        "exportCalendar": "Export to Calendar",
-        "googleCalendar": "Google Calendar",
-        "outlook": "Outlook",
         "downloadIcs": "Download Calendar",
         "printPdf": "Print / PDF",
         "addDose": "Add Manual Dose",
@@ -59,16 +56,7 @@
         "twoColumns": "2 Columns",
         "layoutLabel": "Layout",
         "export": "Export PDF",
-        "cancel": "Cancel",
-        "headerTitle": "Medication Schedule",
-        "medication": "Medication",
-        "patient": "Patient",
-        "period": "Period",
-        "doseNumber": "#",
-        "date": "Date",
-        "time": "Time",
-        "status": "Status",
-        "footer": "Stay on track with your medication! 💊"
+        "cancel": "Cancel"
     },
     "print": {
         "title": "MedSchedule",

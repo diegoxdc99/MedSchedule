@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatTime, formatDateForPdf, formatTimeForPdf, formatEstimatedEnd } from '../utils/dateFormat'
+import { formatDate, formatTime, formatEstimatedEnd } from '../utils/dateFormat'
 
 describe('dateFormat', () => {
     const date = new Date(2024, 0, 15, 14, 30, 0) // Jan 15, 2024 2:30 PM
@@ -37,31 +37,6 @@ describe('dateFormat', () => {
             const result = formatTime(morning, false)
             expect(result).toContain('08:00')
             expect(result.toLowerCase()).toContain('am')
-        })
-    })
-
-    describe('formatDateForPdf', () => {
-        it('should format date for PDF (English)', () => {
-            const result = formatDateForPdf(date, 'en')
-            expect(result).toContain('Jan')
-            expect(result).toContain('15')
-        })
-
-        it('should format date for PDF (Spanish)', () => {
-            const result = formatDateForPdf(date, 'es')
-            expect(result).toContain('ene')
-        })
-    })
-
-    describe('formatTimeForPdf', () => {
-        it('should format time for PDF in 24h', () => {
-            const result = formatTimeForPdf(date, true)
-            expect(result).toBe('14:30')
-        })
-
-        it('should format time for PDF in 12h', () => {
-            const result = formatTimeForPdf(date, false)
-            expect(result.toLowerCase()).toContain('pm')
         })
     })
 

@@ -32,7 +32,7 @@ MedSchedule Pro is a modern, privacy-focused web application designed to simplif
 - **📅 Smart Scheduling**: effortless dose calculation based on duration (days) or total quantity.
 - **✅ Interactive Tracking**: Keep track of your intake with an intuitive checklist interface.
 - **🖨️ PDF Export**: Generate clean, printable schedules with 1 or 2-column layouts.
-- **📆 Calendar Sync**: seamlessly export schedules to Google Calendar, Outlook, or .ics files.
+- **📆 Calendar Sync**: download an .ics file ready to import into Google Calendar, Outlook or Apple Calendar.
 - **🌙 Dark Mode**: Fully supported dark/light themes that adapt to your system preferences.
 
 ## 🚀 Quick Start

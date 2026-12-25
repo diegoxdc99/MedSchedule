@@ -43,9 +43,6 @@
         "removeLast": "Quitar Última",
         "clear": "Limpiar",
         "clearConfirm": "¿Borrar el horario y todas las tomas registradas? No se puede deshacer.",
-        "exportCalendar": "Exportar a Calendario",
-        "googleCalendar": "Google Calendar",
-        "outlook": "Outlook",
         "downloadIcs": "Descargar Calendario",
         "printPdf": "Imprimir / PDF",
         "addDose": "Agregar Dosis Manual",
@@ -59,16 +56,7 @@
         "twoColumns": "2 Columnas",
         "layoutLabel": "Diseño",
         "export": "Exportar PDF",
-        "cancel": "Cancelar",
-        "headerTitle": "Horario de Medicación",
-        "medication": "Medicamento",
-        "patient": "Paciente",
-        "period": "Período",
-        "doseNumber": "#",
-        "date": "Fecha",
-        "time": "Hora",
-        "status": "Estado",
-        "footer": "¡Mantente al día con tu medicación! 💊"
+        "cancel": "Cancelar"
     },
     "print": {
         "title": "MedSchedule",

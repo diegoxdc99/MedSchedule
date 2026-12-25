@@ -67,8 +67,6 @@ vi.mock('../store/useScheduleStore', () => ({
 }))
 
 vi.mock('../utils/calendarExport', () => ({
-    openGoogleCalendar: vi.fn(),
-    openOutlookCalendar: vi.fn(),
     downloadIcsFile: vi.fn(),
 }))
 
