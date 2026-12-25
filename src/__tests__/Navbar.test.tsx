@@ -76,6 +76,12 @@ describe('Navbar', () => {
         expect(mockChangeLanguage).toHaveBeenCalledWith(language)
     })
 
+    it('should mark the active language', () => {
+        render(<Navbar />)
+        expect(screen.getByTestId('lang-en')).toHaveAttribute('aria-pressed', 'true')
+        expect(screen.getByTestId('lang-es')).toHaveAttribute('aria-pressed', 'false')
+    })
+
     it('should render time format toggle', () => {
         render(<Navbar />)
         expect(screen.getByTestId('time-toggle')).toBeInTheDocument()

@@ -19,18 +19,23 @@ export default function Navbar() {
                         <div className="w-10 h-10 flex items-center justify-center transition-transform hover:scale-110 duration-300">
                             <img src="/favicon.svg" alt="MedSchedule Logo" className="w-full h-full object-contain filter drop-shadow-sm" />
                         </div>
-                        <span className="text-xl font-bold tracking-tight">
+                        <span className="sr-only sm:not-sr-only text-xl font-bold tracking-tight">
                             {t('app.title')}{' '}
                             <span className="text-primary">{t('app.titleAccent')}</span>
                         </span>
                     </div>
 
                     {/* Controls */}
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                         {/* Language Toggle */}
-                        <div className="hidden md:flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1 border border-transparent dark:border-slate-700">
+                        <div
+                            role="group"
+                            aria-label={t('nav.language')}
+                            className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1 border border-transparent dark:border-slate-700"
+                        >
                             <button
                                 onClick={() => handleLanguage('en')}
+                                aria-pressed={language === 'en'}
                                 className={`px-3 py-1 text-xs font-bold rounded-md transition-all duration-200 ${language === 'en'
                                     ? 'bg-white dark:bg-slate-700 shadow-sm text-primary'
                                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -41,6 +46,7 @@ export default function Navbar() {
                             </button>
                             <button
                                 onClick={() => handleLanguage('es')}
+                                aria-pressed={language === 'es'}
                                 className={`px-3 py-1 text-xs font-bold rounded-md transition-all duration-200 ${language === 'es'
                                     ? 'bg-white dark:bg-slate-700 shadow-sm text-primary'
                                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
