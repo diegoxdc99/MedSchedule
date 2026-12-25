@@ -1,3 +1,9 @@
+# [1.4.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.3.0...v1.4.0) (2026-12-25)
+
+### Features
+
+* **calendar:** export the events in the active language ([#10](https://github.com/diegoxdc99/MedSchedule/issues/10)) ([1a53f55](https://github.com/diegoxdc99/MedSchedule/commit/1a53f55a25395875a51804699f85e9b4c6ba91b5))
+
 # [1.3.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.2.0...v1.3.0) (2026-12-25)
 
 ### Features
