@@ -73,11 +73,14 @@ describe('DoseRow', () => {
         expect(checkbox).not.toBeChecked()
     })
 
-    it('should apply different time colors based on index', () => {
-        const { container: c1 } = render(<DoseRow dose={pendingDose} index={0} />)
-        const { container: c2 } = render(<DoseRow dose={pendingDose} index={1} />)
-        // Different indices should produce different color classes
-        expect(c1.innerHTML).not.toBe(c2.innerHTML)
+    it.each([
+        [8, 'wb_sunny'],
+        [14, 'wb_twilight'],
+        [22, 'bedtime'],
+        [3, 'bedtime'],
+    ])('should show the icon for the time of day at %i:00', (hour, icon) => {
+        render(<DoseRow dose={{ ...pendingDose, dateTime: new Date(2024, 0, 15, hour) }} index={0} />)
+        expect(screen.getByText(icon)).toBeInTheDocument()
     })
 
     it('should toggle the dose when the checkbox is clicked', () => {

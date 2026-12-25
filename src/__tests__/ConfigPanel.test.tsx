@@ -108,6 +108,24 @@ describe('ConfigPanel', () => {
         expect(mockSetMedicationName).toHaveBeenCalledWith('Ibuprofen')
     })
 
+    it.each([
+        ['patient-name', 'Jane', mockSetPatientName, 'Jane'],
+        ['start-date', '2024-02-01', mockSetStartDate, '2024-02-01'],
+        ['start-time', '09:30', mockSetStartTime, '09:30'],
+        ['interval-hours', '12', mockSetIntervalHours, 12],
+        ['duration-value', '7', mockSetDurationValue, 7],
+    ])('should update the store when %s changes', (testId, value, setter, expected) => {
+        render(<ConfigPanel />)
+        fireEvent.change(screen.getByTestId(testId), { target: { value } })
+        expect(setter).toHaveBeenCalledWith(expected)
+    })
+
+    it('should switch the duration type', () => {
+        render(<ConfigPanel />)
+        fireEvent.click(screen.getByTestId('duration-quantity'))
+        expect(mockSetDurationType).toHaveBeenCalledWith('quantity')
+    })
+
     it('should render patient input with value', () => {
         render(<ConfigPanel />)
         const input = screen.getByTestId('patient-name') as HTMLInputElement

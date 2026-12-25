@@ -45,6 +45,16 @@ describe('schedule persistence', () => {
         expect(localStorage.getItem(SCHEDULE_STORAGE_KEY)).not.toContain('John')
     })
 
+    it('should restore the saved settings', async () => {
+        localStorage.setItem('medschedule-theme', 'dark')
+        localStorage.setItem('medschedule-use24h', 'true')
+        localStorage.setItem('medschedule-lang', 'es')
+
+        const { theme, use24h, language } = (await loadStore()).getState()
+
+        expect({ theme, use24h, language }).toEqual({ theme: 'dark', use24h: true, language: 'es' })
+    })
+
     it('should start with defaults when the stored value is not valid JSON', async () => {
         localStorage.setItem(SCHEDULE_STORAGE_KEY, '{broken')
         const store = await loadStore()

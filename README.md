@@ -1,6 +1,6 @@
 # MedSchedule Pro 💊
 
-![Coverage](https://img.shields.io/badge/coverage-80%25-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-95%25%2B-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Docker Pulls](https://img.shields.io/docker/pulls/diegoxdc99/medschedule)
 ![Build Status](https://github.com/diegoxdc99/MedSchedule/actions/workflows/ci.yml/badge.svg)
