@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { type Medication, countTaken } from '../utils/medications'
 import { getMedicationColor } from '../utils/medicationColor'
-import ProgressBlister from './ProgressBlister'
+import ProgressBar from './ProgressBar'
 
 interface MedicationListProps {
     medications: Medication[]
@@ -23,6 +23,7 @@ export default function MedicationList({ medications }: MedicationListProps) {
         <ul aria-label={t('schedule.medications')} className="divide-y divide-line border-b border-line" data-testid="medication-list">
             {medications.map((medication, index) => {
                 const { id, name, doses, intervalHours } = medication
+                const taken = countTaken(medication)
                 return (
                     <li
                         key={id}
@@ -36,10 +37,10 @@ export default function MedicationList({ medications }: MedicationListProps) {
                             </p>
                             <p className="mt-0.5 mb-2 text-sm text-muted">
                                 {t('schedule.progress', {
-                                    count: intervalHours, taken: countTaken(medication), total: doses.length,
+                                    count: intervalHours, taken, total: doses.length,
                                 })}
                             </p>
-                            <ProgressBlister doses={doses} colorClass={getMedicationColor(index)} />
+                            <ProgressBar taken={taken} total={doses.length} colorClass={getMedicationColor(index)} />
                         </div>
                         <div className="-ml-2 flex items-center no-print">
                             <button

@@ -18,14 +18,18 @@ describe('MedicationList', () => {
         expect(screen.getByTestId('medication-med-2')).toHaveTextContent('Every hour, 0 of 3 taken')
     })
 
-    it('should draw one capsule per dose, or a bar when there are many', () => {
-        const long = buildMedications({ name: 'Long', durationValue: 43 })
-        const { container, rerender } = render(<MedicationList medications={medications} />)
-        expect(container.querySelectorAll('li:first-child .h-4')).toHaveLength(3)
-        expect(container.querySelectorAll('li:first-child .h-4.border-transparent')).toHaveLength(1)
+    it('should draw the same kind of bar whatever the number of doses', () => {
+        const [long] = buildMedications({ name: 'Long', durationValue: 60 })
+        const { container } = render(<MedicationList medications={[medications[0], toggleDose(long, 'dose-1')]} />)
+        const bars = container.querySelectorAll<HTMLElement>('[style*="width"]')
 
-        rerender(<MedicationList medications={long} />)
-        expect(container.querySelectorAll('.h-4')).toHaveLength(0)
+        expect(bars).toHaveLength(2)
+        expect(parseFloat(bars[0].style.width)).toBeCloseTo(100 / 3)
+        expect(parseFloat(bars[1].style.width)).toBeCloseTo(100 / 60)
+    })
+
+    it('should draw an empty bar when every dose was deleted', () => {
+        const { container } = render(<MedicationList medications={[{ ...first, doses: [] }]} />)
         expect(container.querySelector('[style*="width"]')).toHaveStyle({ width: '0%' })
     })
 
