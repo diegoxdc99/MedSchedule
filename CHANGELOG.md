@@ -1,3 +1,9 @@
+# [1.7.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.6.0...v1.7.0) (2026-12-25)
+
+### Features
+
+* **schedule:** support several medications at once ([#13](https://github.com/diegoxdc99/MedSchedule/issues/13)) ([16274b6](https://github.com/diegoxdc99/MedSchedule/commit/16274b6db746f75ef52a2fafcb4711798ae8d429))
+
 # [1.6.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.5.0...v1.6.0) (2026-12-25)
 
 ### Features
