@@ -51,7 +51,7 @@ You can run MedSchedule instantly using Docker:
 
 ```bash
 # Using Docker Compose (Recommended)
-docker-compose up -d
+docker-compose up -d --build
 
 # Or using Docker Run
 docker run -p 3000:80 diegoxdc99/medschedule:latest
