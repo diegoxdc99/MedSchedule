@@ -28,6 +28,7 @@ export default function ConfigPanel() {
         setDurationType,
         durationValue,
         setDurationValue,
+        doses,
         showFormErrors,
         setShowFormErrors,
         generateDoses,
@@ -57,6 +58,9 @@ export default function ConfigPanel() {
             return
         }
         setShowFormErrors(false)
+
+        const takenCount = doses.filter((dose) => dose.taken).length
+        if (takenCount > 0 && !window.confirm(t('config.regenerateConfirm', { count: takenCount }))) return
         generateDoses()
     }
 

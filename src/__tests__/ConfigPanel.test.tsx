@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ConfigPanel from '../components/ConfigPanel'
+import { type Dose, generateByQuantity } from '../utils/doseCalculator'
 
 const mockGenerateDoses = vi.fn()
 const mockSetMedicationName = vi.fn()
@@ -13,7 +14,7 @@ const mockSetDurationValue = vi.fn()
 
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string) => {
+        t: (key: string, options?: { count?: number }) => {
             const map: Record<string, string> = {
                 'config.heading': 'Configure Schedule',
                 'config.description': 'Define the medication parameters.',
@@ -36,7 +37,7 @@ vi.mock('react-i18next', () => ({
                 'config.generateSchedule': 'Generate Schedule',
                 'config.estimatedEnd': 'Estimated End',
             }
-            return map[key] ?? key
+            return map[key] ?? (options?.count === undefined ? key : `${key} ${options.count}`)
         },
     }),
 }))
@@ -56,6 +57,7 @@ const storeState: {
     setDurationType: typeof mockSetDurationType
     durationValue: number
     setDurationValue: typeof mockSetDurationValue
+    doses: Dose[]
     showFormErrors: boolean
     setShowFormErrors: (show: boolean) => void
     generateDoses: typeof mockGenerateDoses
@@ -75,6 +77,7 @@ const storeState: {
     setDurationType: mockSetDurationType,
     durationValue: 5,
     setDurationValue: mockSetDurationValue,
+    doses: [],
     showFormErrors: false,
     setShowFormErrors: (show) => { storeState.showFormErrors = show },
     generateDoses: mockGenerateDoses,
@@ -90,6 +93,7 @@ vi.mock('../store/useScheduleStore', () => ({
 describe('ConfigPanel', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        storeState.showFormErrors = false
     })
 
     it('should render form with all sections', () => {
@@ -158,6 +162,46 @@ describe('ConfigPanel', () => {
         render(<ConfigPanel />)
         fireEvent.click(screen.getByTestId('generate-btn'))
         expect(mockGenerateDoses).toHaveBeenCalled()
+    })
+
+    describe('with a generated schedule', () => {
+        const pending = generateByQuantity('2024-01-15', '08:00', 8, 3)
+        const confirm = vi.spyOn(window, 'confirm')
+        afterEach(() => {
+            storeState.doses = []
+            storeState.medicationName = 'Amoxicillin'
+        })
+
+        it('should regenerate without asking when no dose was taken', () => {
+            storeState.doses = pending
+            render(<ConfigPanel />)
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(confirm).not.toHaveBeenCalled()
+            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+        })
+
+        it('should ask before losing taken doses', () => {
+            storeState.doses = pending.map((dose, index) => ({ ...dose, taken: index === 0 }))
+            confirm.mockReturnValueOnce(false).mockReturnValueOnce(true)
+            render(<ConfigPanel />)
+
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(mockGenerateDoses).not.toHaveBeenCalled()
+            expect(confirm).toHaveBeenCalledWith('config.regenerateConfirm 1')
+
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(confirm).toHaveBeenCalledTimes(2)
+            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+        })
+
+        it('should not ask when the form is not valid', () => {
+            storeState.doses = pending.map((dose) => ({ ...dose, taken: true }))
+            storeState.medicationName = ''
+            render(<ConfigPanel />)
+            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(confirm).not.toHaveBeenCalled()
+            expect(mockGenerateDoses).not.toHaveBeenCalled()
+        })
     })
 
     describe('with invalid values', () => {
