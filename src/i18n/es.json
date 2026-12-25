@@ -4,6 +4,7 @@
         "titleAccent": "Pro"
     },
     "nav": {
+        "language": "Idioma",
         "timeFormat12": "12h",
         "timeFormat24": "24h"
     },
