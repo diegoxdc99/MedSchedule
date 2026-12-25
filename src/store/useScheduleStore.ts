@@ -1,26 +1,37 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { type Dose, type DurationType, type ScheduleInput, generateSchedule, getNextDoseId, removeDoseById } from '../utils/doseCalculator'
+import { type DurationType, type ScheduleInput } from '../utils/doseCalculator'
+import {
+    type Medication,
+    addDose,
+    createMedication,
+    getTimeline,
+    removeDose,
+    toggleDose,
+    updateMedication,
+} from '../utils/medications'
 import {
     type PersistedSchedule,
     SCHEDULE_STORAGE_KEY,
+    SCHEDULE_STORAGE_VERSION,
+    migratePersistedSchedule,
     parsePersistedSchedule,
     scheduleStorage,
 } from './schedulePersistence'
 
 export interface ScheduleState {
-    // Form state
-    medicationName: string
     patientName: string
+    medications: Medication[]
+
+    // Form state, for a new medication or the one being edited
+    editingId: string | null
+    medicationName: string
     startDate: string
     startTime: string
     intervalHours: number
     durationType: DurationType
     durationValue: number
     showFormErrors: boolean
-
-    // Generated doses
-    doses: Dose[]
 
     // Settings
     use24h: boolean
@@ -36,10 +47,13 @@ export interface ScheduleState {
     setDurationType: (type: DurationType) => void
     setDurationValue: (value: number) => void
     setShowFormErrors: (show: boolean) => void
-    generateDoses: () => void
-    toggleDoseTaken: (id: string) => void
-    addManualDose: () => void
-    removeDose: (id: string) => void
+    saveMedication: () => void
+    editMedication: (id: string) => void
+    cancelEdit: () => void
+    removeMedication: (id: string) => void
+    toggleDoseTaken: (medicationId: string, doseId: string) => void
+    addManualDose: (medicationId: string) => void
+    removeDose: (medicationId: string, doseId: string) => void
     removeLastDose: () => void
     clearSchedule: () => void
     setUse24h: (use24h: boolean) => void
@@ -85,20 +99,36 @@ function getCurrentTime(): string {
 
 function getEmptySchedule(): PersistedSchedule {
     return {
-        medicationName: '',
         patientName: '',
+        medications: [],
+        editingId: null,
+        medicationName: '',
         startDate: getTodayDate(),
         startTime: getCurrentTime(),
         intervalHours: 8,
         durationType: 'days',
         durationValue: 5,
-        doses: [],
     }
+}
+
+const emptyForm = { editingId: null, medicationName: '', showFormErrors: false }
+
+function getScheduleInput(source: ScheduleInput): ScheduleInput {
+    const { startDate, startTime, intervalHours, durationType, durationValue } = source
+    return { startDate, startTime, intervalHours, durationType, durationValue }
+}
+
+function replaceMedication(
+    medications: Medication[],
+    id: string,
+    update: (medication: Medication) => Medication
+): Medication[] {
+    return medications.map((medication) => (medication.id === id ? update(medication) : medication))
 }
 
 export const useScheduleStore = create<ScheduleState>()(
     persist(
-        (set, get) => ({
+        (set) => ({
             ...getEmptySchedule(),
             showFormErrors: false,
 
@@ -117,56 +147,65 @@ export const useScheduleStore = create<ScheduleState>()(
             setDurationValue: (value) => set({ durationValue: value }),
             setShowFormErrors: (show) => set({ showFormErrors: show }),
 
-            generateDoses: () => {
-                const state = get()
-                const input: ScheduleInput = {
-                    startDate: state.startDate,
-                    startTime: state.startTime,
-                    intervalHours: state.intervalHours,
-                    durationType: state.durationType,
-                    durationValue: state.durationValue,
-                }
-                const doses = generateSchedule(input)
-                set({ doses })
-            },
-
-            toggleDoseTaken: (id) => {
-                set((state) => ({
-                    doses: state.doses.map((dose) =>
-                        dose.id === id ? { ...dose, taken: !dose.taken } : dose
-                    ),
-                }))
-            },
-
-            addManualDose: () => {
+            saveMedication: () => {
                 set((state) => {
-                    const lastDose = state.doses[state.doses.length - 1]
-                    const newDateTime = lastDose
-                        ? new Date(lastDose.dateTime.getTime() + state.intervalHours * 60 * 60 * 1000)
-                        : new Date()
-
-                    const newDose: Dose = {
-                        id: getNextDoseId(state.doses),
-                        number: state.doses.length + 1,
-                        dateTime: newDateTime,
-                        taken: false,
-                    }
-
-                    return { doses: [...state.doses, newDose] }
+                    const name = state.medicationName.trim()
+                    const input = getScheduleInput(state)
+                    const medications = state.editingId
+                        ? replaceMedication(state.medications, state.editingId, (medication) =>
+                            updateMedication(medication, name, input)
+                        )
+                        : [...state.medications, createMedication(state.medications, name, input)]
+                    return { medications, ...emptyForm }
                 })
             },
 
-            removeDose: (id) => {
-                set((state) => ({ doses: removeDoseById(state.doses, id) }))
+            editMedication: (id) => {
+                set((state) => {
+                    const medication = state.medications.find((item) => item.id === id)
+                    if (!medication) return state
+                    return { ...getScheduleInput(medication), medicationName: medication.name, editingId: id, showFormErrors: false }
+                })
             },
 
-            removeLastDose: () => {
+            cancelEdit: () => set(emptyForm),
+
+            removeMedication: (id) => {
                 set((state) => ({
-                    doses: state.doses.slice(0, -1),
+                    medications: state.medications.filter((medication) => medication.id !== id),
+                    ...(state.editingId === id ? emptyForm : {}),
                 }))
             },
 
-            clearSchedule: () => set({ ...getEmptySchedule(), showFormErrors: false }),
+            toggleDoseTaken: (medicationId, doseId) => {
+                set(({ medications }) => ({
+                    medications: replaceMedication(medications, medicationId, (item) => toggleDose(item, doseId)),
+                }))
+            },
+
+            addManualDose: (medicationId) => {
+                set(({ medications }) => ({ medications: replaceMedication(medications, medicationId, addDose) }))
+            },
+
+            removeDose: (medicationId, doseId) => {
+                set(({ medications }) => ({
+                    medications: replaceMedication(medications, medicationId, (item) => removeDose(item, doseId)),
+                }))
+            },
+
+            removeLastDose: () => {
+                set(({ medications }) => {
+                    const last = getTimeline(medications).pop()
+                    if (!last) return { medications }
+                    return {
+                        medications: replaceMedication(medications, last.medication.id, (item) =>
+                            removeDose(item, last.dose.id)
+                        ),
+                    }
+                })
+            },
+
+            clearSchedule: () => set({ ...getEmptySchedule(), ...emptyForm }),
 
             setUse24h: (use24h) => {
                 localStorage.setItem('medschedule-use24h', String(use24h))
@@ -190,18 +229,21 @@ export const useScheduleStore = create<ScheduleState>()(
         }),
         {
             name: SCHEDULE_STORAGE_KEY,
-            version: 1,
+            version: SCHEDULE_STORAGE_VERSION,
             storage: scheduleStorage,
             partialize: (state) => ({
-                medicationName: state.medicationName,
                 patientName: state.patientName,
+                medications: state.medications,
+                editingId: state.editingId,
+                medicationName: state.medicationName,
                 startDate: state.startDate,
                 startTime: state.startTime,
                 intervalHours: state.intervalHours,
                 durationType: state.durationType,
                 durationValue: state.durationValue,
-                doses: state.doses,
             }),
+            migrate: (persisted, version) =>
+                migratePersistedSchedule(persisted, version) as PersistedSchedule,
             merge: (persisted, current) => ({ ...current, ...parsePersistedSchedule(persisted) }),
         }
     )

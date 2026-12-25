@@ -1,190 +1,146 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useScheduleStore } from '../store/useScheduleStore'
+import { buildMedications, resetSchedule } from '../test/schedule'
 
-// Mock localStorage
-const localStorageMock = (() => {
-    let store: Record<string, string> = {}
-    return {
-        getItem: (key: string) => store[key] ?? null,
-        setItem: (key: string, value: string) => { store[key] = value },
-        removeItem: (key: string) => { delete store[key] },
-        clear: () => { store = {} },
-    }
-})()
+const store = () => useScheduleStore.getState()
 
-Object.defineProperty(window, 'localStorage', { value: localStorageMock })
+function addMedication(name: string) {
+    store().setMedicationName(name)
+    store().saveMedication()
+}
 
 describe('useScheduleStore', () => {
-    beforeEach(() => {
-        localStorageMock.clear()
-        useScheduleStore.setState({
-            medicationName: '',
-            patientName: '',
-            intervalHours: 8,
-            durationType: 'days',
-            durationValue: 5,
-            doses: [],
-            use24h: false,
-            theme: 'light',
-            language: 'en',
-        })
+    beforeEach(() => resetSchedule())
+
+    it.each([
+        ['setMedicationName', 'medicationName', 'Amoxicillin'],
+        ['setPatientName', 'patientName', 'John Doe'],
+        ['setStartDate', 'startDate', '2024-06-15'],
+        ['setStartTime', 'startTime', '14:30'],
+        ['setIntervalHours', 'intervalHours', 12],
+        ['setDurationType', 'durationType', 'days'],
+        ['setDurationValue', 'durationValue', 10],
+    ] as const)('should update the form with %s', (setter, field, value) => {
+        (store()[setter] as (value: unknown) => void)(value)
+        expect(store()[field]).toBe(value)
     })
 
-    it('should set medication name', () => {
-        useScheduleStore.getState().setMedicationName('Amoxicillin')
-        expect(useScheduleStore.getState().medicationName).toBe('Amoxicillin')
+    it('should add medications and leave the form ready for the next one', () => {
+        store().setPatientName('Ana')
+        addMedication('  Amoxicillin ')
+        addMedication('Ibuprofen')
+
+        expect(store().medications.map(({ id, name }) => [id, name])).toEqual([
+            ['med-1', 'Amoxicillin'],
+            ['med-2', 'Ibuprofen'],
+        ])
+        expect(store().medications[1].doses).toHaveLength(3)
+        expect(store()).toMatchObject({ medicationName: '', patientName: 'Ana', intervalHours: 8 })
     })
 
-    it('should set patient name', () => {
-        useScheduleStore.getState().setPatientName('John Doe')
-        expect(useScheduleStore.getState().patientName).toBe('John Doe')
+    it('should edit a medication without touching the others', () => {
+        addMedication('Amoxicillin')
+        addMedication('Ibuprofen')
+        const [first] = store().medications
+        store().setIntervalHours(1)
+
+        store().editMedication('med-2')
+        expect(store()).toMatchObject({ editingId: 'med-2', medicationName: 'Ibuprofen', intervalHours: 8 })
+
+        store().setIntervalHours(6)
+        store().saveMedication()
+
+        expect(store().medications).toHaveLength(2)
+        expect(store().medications[0]).toBe(first)
+        expect(store().medications[1]).toMatchObject({ id: 'med-2', name: 'Ibuprofen', intervalHours: 6 })
+        expect(store().editingId).toBeNull()
     })
 
-    it('should set start date', () => {
-        useScheduleStore.getState().setStartDate('2024-06-15')
-        expect(useScheduleStore.getState().startDate).toBe('2024-06-15')
+    it('should discard the changes when editing is cancelled', () => {
+        addMedication('Amoxicillin')
+        const { medications } = store()
+        store().editMedication('med-1')
+        store().setMedicationName('Other')
+        store().cancelEdit()
+        expect(store()).toMatchObject({ editingId: null, medicationName: '' })
+        expect(store().medications).toBe(medications)
     })
 
-    it('should set start time', () => {
-        useScheduleStore.getState().setStartTime('14:30')
-        expect(useScheduleStore.getState().startTime).toBe('14:30')
+    it('should ignore an unknown medication', () => {
+        store().editMedication('med-9')
+        expect(store().editingId).toBeNull()
     })
 
-    it('should set interval hours', () => {
-        useScheduleStore.getState().setIntervalHours(12)
-        expect(useScheduleStore.getState().intervalHours).toBe(12)
+    it('should stop editing when the edited medication is removed', () => {
+        addMedication('Amoxicillin')
+        addMedication('Ibuprofen')
+        store().editMedication('med-1')
+
+        store().removeMedication('med-2')
+        expect(store().editingId).toBe('med-1')
+
+        store().removeMedication('med-1')
+        expect(store()).toMatchObject({ editingId: null, medicationName: '', medications: [] })
     })
 
-    it('should set duration type', () => {
-        useScheduleStore.getState().setDurationType('quantity')
-        expect(useScheduleStore.getState().durationType).toBe('quantity')
-    })
+    it('should track doses of a single medication', () => {
+        useScheduleStore.setState({ medications: buildMedications({ name: 'A' }, { name: 'B' }) })
+        store().toggleDoseTaken('med-2', 'dose-1')
+        expect(store().medications.map(({ doses }) => doses[0].taken)).toEqual([false, true])
 
-    it('should set duration value', () => {
-        useScheduleStore.getState().setDurationValue(10)
-        expect(useScheduleStore.getState().durationValue).toBe(10)
-    })
-
-    it('should generate doses', () => {
-        useScheduleStore.setState({
-            startDate: '2024-01-15',
-            startTime: '08:00',
-            intervalHours: 8,
-            durationType: 'quantity',
-            durationValue: 3,
-        })
-        useScheduleStore.getState().generateDoses()
-        expect(useScheduleStore.getState().doses).toHaveLength(3)
-    })
-
-    it('should toggle dose taken status', () => {
-        useScheduleStore.setState({
-            startDate: '2024-01-15',
-            startTime: '08:00',
-            intervalHours: 8,
-            durationType: 'quantity',
-            durationValue: 2,
-        })
-        useScheduleStore.getState().generateDoses()
-        const doseId = useScheduleStore.getState().doses[0].id
-
-        useScheduleStore.getState().toggleDoseTaken(doseId)
-        expect(useScheduleStore.getState().doses[0].taken).toBe(true)
-
-        useScheduleStore.getState().toggleDoseTaken(doseId)
-        expect(useScheduleStore.getState().doses[0].taken).toBe(false)
-    })
-
-    it('should add manual dose at the end', () => {
-        useScheduleStore.setState({
-            startDate: '2024-01-15',
-            startTime: '08:00',
-            intervalHours: 8,
-            durationType: 'quantity',
-            durationValue: 2,
-        })
-        useScheduleStore.getState().generateDoses()
-        expect(useScheduleStore.getState().doses).toHaveLength(2)
-
-        useScheduleStore.getState().addManualDose()
-        expect(useScheduleStore.getState().doses).toHaveLength(3)
-        expect(useScheduleStore.getState().doses[2].number).toBe(3)
-    })
-
-    it('should add manual dose when no doses exist', () => {
-        useScheduleStore.getState().addManualDose()
-        expect(useScheduleStore.getState().doses).toHaveLength(1)
-    })
-
-    it('should remove last dose', () => {
-        useScheduleStore.setState({
-            startDate: '2024-01-15',
-            startTime: '08:00',
-            intervalHours: 8,
-            durationType: 'quantity',
-            durationValue: 3,
-        })
-        useScheduleStore.getState().generateDoses()
-        expect(useScheduleStore.getState().doses).toHaveLength(3)
-
-        useScheduleStore.getState().removeLastDose()
-        expect(useScheduleStore.getState().doses).toHaveLength(2)
+        store().toggleDoseTaken('med-2', 'dose-1')
+        expect(store().medications[1].doses[0].taken).toBe(false)
     })
 
     it('should remove a dose from the middle and renumber the rest', () => {
-        useScheduleStore.setState({ durationType: 'quantity', durationValue: 3 })
-        useScheduleStore.getState().generateDoses()
-        const [first, second, third] = useScheduleStore.getState().doses
-
-        useScheduleStore.getState().removeDose(second.id)
-
-        const { doses } = useScheduleStore.getState()
-        expect(doses.map((dose) => dose.id)).toEqual([first.id, third.id])
-        expect(doses.map((dose) => dose.number)).toEqual([1, 2])
-        expect(doses[1].dateTime).toEqual(third.dateTime)
+        useScheduleStore.setState({ medications: buildMedications({ name: 'A' }, { name: 'B' }) })
+        store().removeDose('med-1', 'dose-2')
+        const [first, second] = store().medications
+        expect(first.doses.map(({ id, number }) => [id, number])).toEqual([['dose-1', 1], ['dose-3', 2]])
+        expect(second.doses).toHaveLength(3)
     })
 
     it('should keep ids unique when adding a dose after removing one', () => {
-        useScheduleStore.setState({ durationType: 'quantity', durationValue: 3 })
-        useScheduleStore.getState().generateDoses()
-        useScheduleStore.getState().removeDose(useScheduleStore.getState().doses[0].id)
-        useScheduleStore.getState().addManualDose()
-
-        const ids = useScheduleStore.getState().doses.map((dose) => dose.id)
-        expect(new Set(ids).size).toBe(3)
+        useScheduleStore.setState({ medications: buildMedications({ name: 'A' }) })
+        store().removeDose('med-1', 'dose-1')
+        store().addManualDose('med-1')
+        expect(store().medications[0].doses.map(({ id }) => id)).toEqual(['dose-2', 'dose-3', 'dose-4'])
     })
 
-    it('should handle remove last dose on empty array', () => {
-        useScheduleStore.getState().removeLastDose()
-        expect(useScheduleStore.getState().doses).toHaveLength(0)
+    it('should remove the last dose of the whole schedule', () => {
+        useScheduleStore.setState({
+            medications: buildMedications({ name: 'A', intervalHours: 24 }, { name: 'B' }),
+        })
+        store().removeLastDose()
+        expect(store().medications.map(({ doses }) => doses.length)).toEqual([2, 3])
     })
 
-    it('should hide the form errors when the schedule is cleared', () => {
-        useScheduleStore.getState().setShowFormErrors(true)
-        useScheduleStore.getState().clearSchedule()
-        expect(useScheduleStore.getState().showFormErrors).toBe(false)
+    it('should not fail when there is no dose to remove', () => {
+        store().removeLastDose()
+        expect(store().medications).toEqual([])
     })
 
-    it('should set 24h time format and persist', () => {
-        useScheduleStore.getState().setUse24h(true)
-        expect(useScheduleStore.getState().use24h).toBe(true)
-        expect(localStorageMock.getItem('medschedule-use24h')).toBe('true')
+    it('should clear everything', () => {
+        addMedication('Amoxicillin')
+        store().editMedication('med-1')
+        store().setShowFormErrors(true)
+        store().clearSchedule()
+        expect(store()).toMatchObject({
+            medications: [], editingId: null, medicationName: '', patientName: '', showFormErrors: false,
+        })
     })
 
-    it('should set theme and persist', () => {
-        useScheduleStore.getState().setTheme('dark')
-        expect(useScheduleStore.getState().theme).toBe('dark')
-        expect(localStorageMock.getItem('medschedule-theme')).toBe('dark')
-        expect(document.documentElement.classList.contains('dark')).toBe(true)
+    it('should save the settings', () => {
+        store().setUse24h(true)
+        store().setLanguage('es')
+        store().setTheme('dark')
+        expect(store()).toMatchObject({ use24h: true, language: 'es', theme: 'dark' })
+        expect(localStorage.getItem('medschedule-use24h')).toBe('true')
+        expect(localStorage.getItem('medschedule-lang')).toBe('es')
+        expect(localStorage.getItem('medschedule-theme')).toBe('dark')
+        expect(document.documentElement).toHaveClass('dark')
 
-        useScheduleStore.getState().setTheme('light')
-        expect(useScheduleStore.getState().theme).toBe('light')
-        expect(document.documentElement.classList.contains('dark')).toBe(false)
-    })
-
-    it('should set language and persist', () => {
-        useScheduleStore.getState().setLanguage('es')
-        expect(useScheduleStore.getState().language).toBe('es')
-        expect(localStorageMock.getItem('medschedule-lang')).toBe('es')
+        store().setTheme('light')
+        expect(document.documentElement).not.toHaveClass('dark')
     })
 })

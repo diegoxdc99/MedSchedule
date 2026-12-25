@@ -1,279 +1,201 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import ConfigPanel from '../components/ConfigPanel'
-import { type Dose, generateByQuantity } from '../utils/doseCalculator'
+import { useScheduleStore } from '../store/useScheduleStore'
+import { toggleDose } from '../utils/medications'
+import { MAX_DOSES } from '../utils/scheduleValidation'
+import { buildMedications, resetSchedule } from '../test/schedule'
 
-const mockGenerateDoses = vi.fn()
-const mockSetMedicationName = vi.fn()
-const mockSetPatientName = vi.fn()
-const mockSetStartDate = vi.fn()
-const mockSetStartTime = vi.fn()
-const mockSetIntervalHours = vi.fn()
-const mockSetDurationType = vi.fn()
-const mockSetDurationValue = vi.fn()
-
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string, options?: { count?: number }) => {
-            const map: Record<string, string> = {
-                'config.heading': 'Configure Schedule',
-                'config.description': 'Define the medication parameters.',
-                'config.sectionPatient': 'Patient & Drug',
-                'config.sectionFrequency': 'Frequency',
-                'config.sectionDuration': 'Duration',
-                'config.medicationName': 'Medication Name',
-                'config.medicationPlaceholder': 'e.g. Amoxicillin',
-                'config.patientName': 'Patient Name',
-                'config.patientOptional': '(Optional)',
-                'config.patientPlaceholder': 'e.g. John',
-                'config.startDate': 'Start Date',
-                'config.startTime': 'Start Time',
-                'config.repeatEvery': 'Repeat Every',
-                'config.hoursUnit': 'Hours',
-                'config.byDays': 'By Days',
-                'config.byQuantity': 'By Quantity',
-                'config.daysTotal': 'Days total',
-                'config.dosesTotal': 'Doses total',
-                'config.generateSchedule': 'Generate Schedule',
-                'config.estimatedEnd': 'Estimated End',
-            }
-            return map[key] ?? (options?.count === undefined ? key : `${key} ${options.count}`)
-        },
-    }),
-}))
-
-const storeState: {
-    medicationName: string
-    setMedicationName: typeof mockSetMedicationName
-    patientName: string
-    setPatientName: typeof mockSetPatientName
-    startDate: string
-    setStartDate: typeof mockSetStartDate
-    startTime: string
-    setStartTime: typeof mockSetStartTime
-    intervalHours: number
-    setIntervalHours: typeof mockSetIntervalHours
-    durationType: 'days' | 'quantity'
-    setDurationType: typeof mockSetDurationType
-    durationValue: number
-    setDurationValue: typeof mockSetDurationValue
-    doses: Dose[]
-    showFormErrors: boolean
-    setShowFormErrors: (show: boolean) => void
-    generateDoses: typeof mockGenerateDoses
-    language: string
-} = {
-    medicationName: 'Amoxicillin',
-    setMedicationName: mockSetMedicationName,
-    patientName: 'John',
-    setPatientName: mockSetPatientName,
-    startDate: '2024-01-15',
-    setStartDate: mockSetStartDate,
-    startTime: '08:00',
-    setStartTime: mockSetStartTime,
-    intervalHours: 8,
-    setIntervalHours: mockSetIntervalHours,
-    durationType: 'days' as const,
-    setDurationType: mockSetDurationType,
-    durationValue: 5,
-    setDurationValue: mockSetDurationValue,
-    doses: [],
-    showFormErrors: false,
-    setShowFormErrors: (show) => { storeState.showFormErrors = show },
-    generateDoses: mockGenerateDoses,
-    language: 'en',
-}
-
-vi.mock('../store/useScheduleStore', () => ({
-    useScheduleStore: vi.fn((selector) => {
-        return selector ? selector(storeState) : storeState
-    }),
-}))
+const store = () => useScheduleStore.getState()
+const change = (testId: string, value: string) => fireEvent.change(screen.getByTestId(testId), { target: { value } })
+const submit = () => fireEvent.click(screen.getByTestId('generate-btn'))
 
 describe('ConfigPanel', () => {
-    beforeEach(() => {
-        vi.clearAllMocks()
-        storeState.showFormErrors = false
-    })
+    beforeEach(() => resetSchedule({ medicationName: 'Amoxicillin', patientName: 'John' }))
+    afterEach(() => vi.restoreAllMocks())
 
-    it('should render form with all sections', () => {
+    it('should show the stored values', () => {
         render(<ConfigPanel />)
-        expect(screen.getByText('Configure Schedule')).toBeInTheDocument()
-        expect(screen.getByText('Patient & Drug')).toBeInTheDocument()
-        expect(screen.getByText('Frequency')).toBeInTheDocument()
-        expect(screen.getByText('Duration')).toBeInTheDocument()
-    })
-
-    it('should render medication input with value', () => {
-        render(<ConfigPanel />)
-        const input = screen.getByTestId('medication-name') as HTMLInputElement
-        expect(input.value).toBe('Amoxicillin')
-    })
-
-    it('should call setMedicationName on input change', () => {
-        render(<ConfigPanel />)
-        fireEvent.change(screen.getByTestId('medication-name'), { target: { value: 'Ibuprofen' } })
-        expect(mockSetMedicationName).toHaveBeenCalledWith('Ibuprofen')
+        expect(screen.getByLabelText('Medication Name')).toHaveValue('Amoxicillin')
+        expect(screen.getByLabelText(/Patient Name/)).toHaveValue('John')
+        expect(screen.getByLabelText('Start Date')).toHaveValue('2024-01-15')
+        expect(screen.getByLabelText('Start Time')).toHaveValue('08:00')
+        expect(screen.getByLabelText('Repeat Every')).toHaveValue(8)
+        expect(screen.getByLabelText('Doses total')).toHaveValue(3)
     })
 
     it.each([
-        ['patient-name', 'Jane', mockSetPatientName, 'Jane'],
-        ['start-date', '2024-02-01', mockSetStartDate, '2024-02-01'],
-        ['start-time', '09:30', mockSetStartTime, '09:30'],
-        ['interval-hours', '12', mockSetIntervalHours, 12],
-        ['duration-value', '7', mockSetDurationValue, 7],
-    ])('should update the store when %s changes', (testId, value, setter, expected) => {
+        ['medication-name', 'Ibuprofen', 'medicationName', 'Ibuprofen'],
+        ['patient-name', 'Jane', 'patientName', 'Jane'],
+        ['start-date', '2024-02-01', 'startDate', '2024-02-01'],
+        ['start-time', '09:30', 'startTime', '09:30'],
+        ['interval-hours', '1.5', 'intervalHours', 1.5],
+        ['duration-value', '7', 'durationValue', 7],
+    ] as const)('should update the store when %s changes', (testId, value, field, expected) => {
         render(<ConfigPanel />)
-        fireEvent.change(screen.getByTestId(testId), { target: { value } })
-        expect(setter).toHaveBeenCalledWith(expected)
+        change(testId, value)
+        expect(store()[field]).toBe(expected)
     })
 
     it('should switch the duration type', () => {
         render(<ConfigPanel />)
+        fireEvent.click(screen.getByTestId('duration-days'))
+        expect(store().durationType).toBe('days')
+        expect(screen.getByLabelText('Days total')).toBeInTheDocument()
+
         fireEvent.click(screen.getByTestId('duration-quantity'))
-        expect(mockSetDurationType).toHaveBeenCalledWith('quantity')
+        expect(store().durationType).toBe('quantity')
     })
 
-    it('should render patient input with value', () => {
+    it('should show the estimated end', () => {
         render(<ConfigPanel />)
-        const input = screen.getByTestId('patient-name') as HTMLInputElement
-        expect(input.value).toBe('John')
+        expect(screen.getByText('Jan 16, 12:00 AM')).toBeInTheDocument()
     })
 
-    it('should render date and time inputs', () => {
+    it('should add several medications', () => {
         render(<ConfigPanel />)
-        expect(screen.getByTestId('start-date')).toBeInTheDocument()
-        expect(screen.getByTestId('start-time')).toBeInTheDocument()
+        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Generate Schedule')
+        submit()
+        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Add to Schedule')
+        expect(screen.getByTestId('medication-name')).toHaveValue('')
+
+        change('medication-name', 'Ibuprofen')
+        submit()
+        expect(store().medications.map(({ name }) => name)).toEqual(['Amoxicillin', 'Ibuprofen'])
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it('should render interval input', () => {
-        render(<ConfigPanel />)
-        const input = screen.getByTestId('interval-hours') as HTMLInputElement
-        expect(input.value).toBe('8')
-    })
-
-    it('should render duration type radio buttons', () => {
-        render(<ConfigPanel />)
-        expect(screen.getByTestId('duration-days')).toBeInTheDocument()
-        expect(screen.getByTestId('duration-quantity')).toBeInTheDocument()
-    })
-
-    it('should call generateDoses on button click', () => {
-        render(<ConfigPanel />)
-        fireEvent.click(screen.getByTestId('generate-btn'))
-        expect(mockGenerateDoses).toHaveBeenCalled()
-    })
-
-    describe('with a generated schedule', () => {
-        const pending = generateByQuantity('2024-01-15', '08:00', 8, 3)
+    describe('when editing', () => {
         const confirm = vi.spyOn(window, 'confirm')
-        afterEach(() => {
-            storeState.doses = []
-            storeState.medicationName = 'Amoxicillin'
+
+        beforeEach(() => {
+            const [first, second] = buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen' })
+            useScheduleStore.setState({ medications: [toggleDose(first, 'dose-1'), second] })
+            vi.spyOn(window, 'confirm').mockImplementation(confirm)
+            confirm.mockReset()
+            store().editMedication('med-1')
         })
 
-        it('should regenerate without asking when no dose was taken', () => {
-            storeState.doses = pending
+        it('should focus the form and offer to cancel', () => {
             render(<ConfigPanel />)
-            fireEvent.click(screen.getByTestId('generate-btn'))
+            expect(screen.getByLabelText('Medication Name')).toHaveFocus()
+            expect(screen.getByTestId('generate-btn')).toHaveTextContent('Save Changes')
+
+            fireEvent.click(screen.getByTestId('cancel-edit'))
+            expect(store().editingId).toBeNull()
+            expect(screen.queryByTestId('cancel-edit')).not.toBeInTheDocument()
+        })
+
+        it('should rename without asking or losing progress', () => {
+            render(<ConfigPanel />)
+            change('medication-name', 'Amoxicillin 500mg')
+            submit()
             expect(confirm).not.toHaveBeenCalled()
-            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+            expect(store().medications[0]).toMatchObject({ name: 'Amoxicillin 500mg', doses: [{ taken: true }, {}, {}] })
         })
 
         it('should ask before losing taken doses', () => {
-            storeState.doses = pending.map((dose, index) => ({ ...dose, taken: index === 0 }))
             confirm.mockReturnValueOnce(false).mockReturnValueOnce(true)
             render(<ConfigPanel />)
+            change('interval-hours', '6')
 
-            fireEvent.click(screen.getByTestId('generate-btn'))
-            expect(mockGenerateDoses).not.toHaveBeenCalled()
-            expect(confirm).toHaveBeenCalledWith('config.regenerateConfirm 1')
+            submit()
+            expect(confirm).toHaveBeenCalledWith(expect.stringContaining('loses 1 dose marked as taken'))
+            expect(store()).toMatchObject({ editingId: 'med-1', medications: [{ intervalHours: 8 }, {}] })
 
-            fireEvent.click(screen.getByTestId('generate-btn'))
-            expect(confirm).toHaveBeenCalledTimes(2)
-            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+            submit()
+            expect(store().medications[0]).toMatchObject({ intervalHours: 6, doses: [{ taken: false }, {}, {}] })
+        })
+
+        it('should not ask when no dose was taken', () => {
+            store().editMedication('med-2')
+            render(<ConfigPanel />)
+            change('interval-hours', '6')
+            submit()
+            expect(confirm).not.toHaveBeenCalled()
+            expect(store().medications[1].intervalHours).toBe(6)
         })
 
         it('should not ask when the form is not valid', () => {
-            storeState.doses = pending.map((dose) => ({ ...dose, taken: true }))
-            storeState.medicationName = ''
             render(<ConfigPanel />)
-            fireEvent.click(screen.getByTestId('generate-btn'))
+            change('interval-hours', '')
+            submit()
             expect(confirm).not.toHaveBeenCalled()
-            expect(mockGenerateDoses).not.toHaveBeenCalled()
+            expect(store().editingId).toBe('med-1')
         })
     })
 
     describe('with invalid values', () => {
-        const validState = { ...storeState }
-        afterEach(() => Object.assign(storeState, validState))
-
         it('should not generate, explain the problem and focus the first invalid field', () => {
-            Object.assign(storeState, { medicationName: ' ', durationValue: 0 })
-            const { rerender } = render(<ConfigPanel />)
+            useScheduleStore.setState({ medicationName: ' ', durationValue: 0 })
+            render(<ConfigPanel />)
             expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-            fireEvent.click(screen.getByTestId('generate-btn'))
-            rerender(<ConfigPanel />)
+            submit()
 
-            expect(mockGenerateDoses).not.toHaveBeenCalled()
+            expect(store().medications).toEqual([])
             const name = screen.getByLabelText('Medication Name')
             expect(name).toHaveFocus()
             expect(name).toBeInvalid()
-            expect(name).toHaveAccessibleDescription('validation.medicationRequired')
-            expect(screen.getByTestId('duration-value')).toHaveAccessibleDescription('validation.invalidDuration')
+            expect(name).toHaveAccessibleDescription('Please enter the medication name.')
+            expect(screen.getByTestId('duration-value')).toHaveAccessibleDescription(
+                'Please enter a whole number greater than 0.'
+            )
             expect(screen.getByTestId('interval-hours')).toBeValid()
         })
 
         it('should clear the message once the value is fixed', () => {
-            storeState.medicationName = ''
-            const { rerender } = render(<ConfigPanel />)
-            fireEvent.click(screen.getByTestId('generate-btn'))
-            rerender(<ConfigPanel />)
+            render(<ConfigPanel />)
+            change('medication-name', '')
+            submit()
             expect(screen.getByRole('alert')).toBeInTheDocument()
 
-            storeState.medicationName = 'Ibuprofen'
-            rerender(<ConfigPanel />)
+            change('medication-name', 'Ibuprofen')
             expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        })
 
-            fireEvent.click(screen.getByTestId('generate-btn'))
-            expect(mockGenerateDoses).toHaveBeenCalledTimes(1)
+        it('should share the dose limit between medications', () => {
+            useScheduleStore.setState({
+                medications: buildMedications({ name: 'Other', durationValue: MAX_DOSES - 3 }),
+            })
+            render(<ConfigPanel />)
+            change('duration-value', '4')
+            submit()
+            expect(screen.getByRole('alert')).toHaveTextContent('up to 1000 doses')
+
+            change('duration-value', '3')
+            submit()
+            expect(store().medications).toHaveLength(2)
+
+            // Renaming must work in a full schedule, even with doses added by hand
+            act(() => {
+                store().addManualDose('med-1')
+                store().editMedication('med-2')
+            })
+            submit()
+            expect(store().editingId).toBeNull()
         })
 
         it.each([
-            { startDate: '', durationType: 'quantity' },
+            { startDate: '' },
             { startTime: '' },
             { intervalHours: NaN },
             { durationValue: 1e9 },
         ])('should hide the estimated end with %o', (values) => {
-            Object.assign(storeState, values)
+            useScheduleStore.setState(values)
             render(<ConfigPanel />)
-            expect(screen.queryByText('Estimated End:')).not.toBeInTheDocument()
+            expect(screen.queryByText(/Estimated End/)).not.toBeInTheDocument()
         })
 
-        it('should keep an emptied number field empty', () => {
-            render(<ConfigPanel />)
-            fireEvent.change(screen.getByTestId('interval-hours'), { target: { value: '' } })
-            expect(mockSetIntervalHours).toHaveBeenCalledWith(NaN)
-
+        it('should keep emptied number fields empty', () => {
             // jsdom shows NaN as empty too, but React warns about it
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-            Object.assign(storeState, { durationValue: NaN, intervalHours: NaN })
             render(<ConfigPanel />)
+            change('interval-hours', '')
+            change('duration-value', '')
+            expect(store().intervalHours).toBeNaN()
+            expect(store().durationValue).toBeNaN()
             expect(consoleError).not.toHaveBeenCalled()
-            consoleError.mockRestore()
         })
-    })
-
-    it('should show estimated end', () => {
-        render(<ConfigPanel />)
-        expect(screen.getByText('Estimated End:')).toBeInTheDocument()
-    })
-
-    it('should show dosesTotal when quantity mode', () => {
-        storeState.durationType = 'quantity'
-        render(<ConfigPanel />)
-        expect(screen.getByText('Doses total')).toBeInTheDocument()
-        storeState.durationType = 'days'
     })
 })

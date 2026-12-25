@@ -50,26 +50,26 @@ describe('DoseRow', () => {
     }
 
     it('should render pending dose', () => {
-        render(<DoseRow dose={pendingDose} index={0} />)
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
         expect(screen.getByText('Pending')).toBeInTheDocument()
         expect(screen.getByText('01')).toBeInTheDocument()
     })
 
     it('should render taken dose', () => {
-        render(<DoseRow dose={takenDose} index={1} />)
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={takenDose} index={1} />)
         expect(screen.getByText('Taken')).toBeInTheDocument()
         expect(screen.getByText('02')).toBeInTheDocument()
     })
 
     it('should have checkbox reflecting taken status', () => {
-        render(<DoseRow dose={takenDose} index={0} />)
-        const checkbox = screen.getByTestId('dose-checkbox-2')
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={takenDose} index={0} />)
+        const checkbox = screen.getByTestId('dose-checkbox-med-1-2')
         expect(checkbox).toBeChecked()
     })
 
     it('should have unchecked checkbox for pending dose', () => {
-        render(<DoseRow dose={pendingDose} index={0} />)
-        const checkbox = screen.getByTestId('dose-checkbox-1')
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
+        const checkbox = screen.getByTestId('dose-checkbox-med-1-1')
         expect(checkbox).not.toBeChecked()
     })
 
@@ -79,19 +79,19 @@ describe('DoseRow', () => {
         [22, 'bedtime'],
         [3, 'bedtime'],
     ])('should show the icon for the time of day at %i:00', (hour, icon) => {
-        render(<DoseRow dose={{ ...pendingDose, dateTime: new Date(2024, 0, 15, hour) }} index={0} />)
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={{ ...pendingDose, dateTime: new Date(2024, 0, 15, hour) }} index={0} />)
         expect(screen.getByText(icon)).toBeInTheDocument()
     })
 
     it('should toggle the dose when the checkbox is clicked', () => {
-        render(<DoseRow dose={pendingDose} index={0} />)
-        fireEvent.click(screen.getByTestId('dose-checkbox-1'))
-        expect(mockToggleDoseTaken).toHaveBeenCalledWith('dose-1')
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
+        fireEvent.click(screen.getByTestId('dose-checkbox-med-1-1'))
+        expect(mockToggleDoseTaken).toHaveBeenCalledWith('med-1', 'dose-1')
     })
 
     it('should remove the dose when the delete button is clicked', () => {
-        render(<DoseRow dose={pendingDose} index={0} />)
+        render(<DoseRow medicationId="med-1" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
         fireEvent.click(screen.getByRole('button', { name: 'schedule.deleteDose' }))
-        expect(mockRemoveDose).toHaveBeenCalledWith('dose-1')
+        expect(mockRemoveDose).toHaveBeenCalledWith('med-1', 'dose-1')
     })
 })
