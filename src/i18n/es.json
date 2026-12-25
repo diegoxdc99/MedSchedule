@@ -85,7 +85,7 @@
         "medicationRequired": "Por favor ingresa el nombre del medicamento.",
         "invalidDate": "Por favor ingresa una fecha de inicio válida.",
         "invalidTime": "Por favor ingresa una hora de inicio válida.",
-        "invalidInterval": "Por favor ingresa un número entero de horas entre 1 y {{maxHours}}.",
+        "invalidInterval": "Por favor ingresa un número de horas mayor a 0 y hasta {{maxHours}}.",
         "invalidDuration": "Por favor ingresa un número entero mayor a 0.",
         "tooManyDoses": "Un horario puede tener hasta {{maxDoses}} dosis. Reduce la duración o aumenta el intervalo."
     }

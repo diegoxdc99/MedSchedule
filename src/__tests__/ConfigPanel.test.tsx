@@ -56,6 +56,8 @@ const storeState: {
     setDurationType: typeof mockSetDurationType
     durationValue: number
     setDurationValue: typeof mockSetDurationValue
+    showFormErrors: boolean
+    setShowFormErrors: (show: boolean) => void
     generateDoses: typeof mockGenerateDoses
     language: string
 } = {
@@ -73,6 +75,8 @@ const storeState: {
     setDurationType: mockSetDurationType,
     durationValue: 5,
     setDurationValue: mockSetDurationValue,
+    showFormErrors: false,
+    setShowFormErrors: (show) => { storeState.showFormErrors = show },
     generateDoses: mockGenerateDoses,
     language: 'en',
 }
@@ -162,10 +166,11 @@ describe('ConfigPanel', () => {
 
         it('should not generate, explain the problem and focus the first invalid field', () => {
             Object.assign(storeState, { medicationName: ' ', durationValue: 0 })
-            render(<ConfigPanel />)
+            const { rerender } = render(<ConfigPanel />)
             expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
             fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
 
             expect(mockGenerateDoses).not.toHaveBeenCalled()
             const name = screen.getByLabelText('Medication Name')
@@ -180,6 +185,7 @@ describe('ConfigPanel', () => {
             storeState.medicationName = ''
             const { rerender } = render(<ConfigPanel />)
             fireEvent.click(screen.getByTestId('generate-btn'))
+            rerender(<ConfigPanel />)
             expect(screen.getByRole('alert')).toBeInTheDocument()
 
             storeState.medicationName = 'Ibuprofen'
@@ -206,9 +212,12 @@ describe('ConfigPanel', () => {
             fireEvent.change(screen.getByTestId('interval-hours'), { target: { value: '' } })
             expect(mockSetIntervalHours).toHaveBeenCalledWith(NaN)
 
-            storeState.durationValue = NaN
+            // jsdom shows NaN as empty too, but React warns about it
+            const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+            Object.assign(storeState, { durationValue: NaN, intervalHours: NaN })
             render(<ConfigPanel />)
-            expect(screen.getAllByTestId('duration-value')[1]).toHaveValue(null)
+            expect(consoleError).not.toHaveBeenCalled()
+            consoleError.mockRestore()
         })
     })
 

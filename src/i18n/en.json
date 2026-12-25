@@ -85,7 +85,7 @@
         "medicationRequired": "Please enter the medication name.",
         "invalidDate": "Please enter a valid start date.",
         "invalidTime": "Please enter a valid start time.",
-        "invalidInterval": "Please enter a whole number of hours between 1 and {{maxHours}}.",
+        "invalidInterval": "Please enter a number of hours greater than 0 and up to {{maxHours}}.",
         "invalidDuration": "Please enter a whole number greater than 0.",
         "tooManyDoses": "A schedule can have up to {{maxDoses}} doses. Reduce the duration or increase the interval."
     }

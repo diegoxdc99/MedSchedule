@@ -159,6 +159,12 @@ describe('useScheduleStore', () => {
         expect(useScheduleStore.getState().doses).toHaveLength(0)
     })
 
+    it('should hide the form errors when the schedule is cleared', () => {
+        useScheduleStore.getState().setShowFormErrors(true)
+        useScheduleStore.getState().clearSchedule()
+        expect(useScheduleStore.getState().showFormErrors).toBe(false)
+    })
+
     it('should set 24h time format and persist', () => {
         useScheduleStore.getState().setUse24h(true)
         expect(useScheduleStore.getState().use24h).toBe(true)
