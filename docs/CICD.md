@@ -25,7 +25,8 @@ To enable the automation, ensure the following secrets are set in GitHub (Settin
 | :--- | :--- |
 | `DOCKERHUB_USERNAME` | Your Docker Hub username. |
 | `DOCKERHUB_TOKEN` | Your Docker Hub access token (Read/Write/Delete). |
-| `GH_TOKEN` | GitHub token used by Semantic Release to push the release commit and tag to `main`. |
+
+Releases use the `GITHUB_TOKEN` that GitHub Actions creates for each run, so there is no personal token to renew. If `main` gets branch protection, that token must be allowed to push the release commit.
 
 ## 🛠️ Tools Used
 
