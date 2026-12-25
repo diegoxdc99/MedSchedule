@@ -2,11 +2,15 @@ import { format } from 'date-fns'
 import { es, enUS } from 'date-fns/locale'
 
 /**
- * Format a date to a localized date string.
+ * Format a day with its weekday. The year is only shown when it is not the current one.
  */
-export function formatDate(date: Date, language: string): string {
-    const locale = language === 'es' ? es : enUS
-    return format(date, 'MMM dd, yyyy', { locale })
+export function formatDay(date: Date, language: string, now: Date): string {
+    return new Intl.DateTimeFormat(language, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+    }).format(date)
 }
 
 /**
@@ -23,8 +27,8 @@ export function formatTime(date: Date, use24h: boolean): string {
  * Format the estimated end date for display.
  */
 export function formatEstimatedEnd(date: Date, language: string, use24h: boolean): string {
-    const locale = language === 'es' ? es : enUS
-    return `${format(date, 'MMM dd', { locale })}, ${formatTime(date, use24h)}`
+    const day = language === 'es' ? format(date, 'd MMM', { locale: es }) : format(date, 'MMM d', { locale: enUS })
+    return `${day}, ${formatTime(date, use24h)}`
 }
 
 /**

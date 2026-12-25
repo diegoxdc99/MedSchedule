@@ -1,22 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatTime, formatEstimatedEnd } from '../utils/dateFormat'
+import { formatDay, formatTime, formatEstimatedEnd } from '../utils/dateFormat'
 
 describe('dateFormat', () => {
     const date = new Date(2024, 0, 15, 14, 30, 0) // Jan 15, 2024 2:30 PM
 
-    describe('formatDate', () => {
-        it('should format date in English', () => {
-            const result = formatDate(date, 'en')
-            expect(result).toContain('Jan')
-            expect(result).toContain('15')
-            expect(result).toContain('2024')
-        })
-
-        it('should format date in Spanish', () => {
-            const result = formatDate(date, 'es')
-            expect(result).toContain('ene')
-            expect(result).toContain('15')
-            expect(result).toContain('2024')
+    describe('formatDay', () => {
+        it('should show the year only when it is not the current one', () => {
+            expect(formatDay(date, 'en', new Date(2024, 5, 1))).toBe('Monday, January 15')
+            expect(formatDay(date, 'es', new Date(2024, 5, 1))).toMatch(/^lunes,? 15 de enero$/)
+            expect(formatDay(date, 'en', new Date(2025, 5, 1))).toBe('Monday, January 15, 2024')
         })
     })
 

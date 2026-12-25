@@ -1,97 +1,47 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import DoseRow from '../components/DoseRow'
-import { type Dose } from '../utils/doseCalculator'
+import { useScheduleStore } from '../store/useScheduleStore'
+import { buildMedications, resetSchedule } from '../test/schedule'
 
-// Mock i18next
-vi.mock('react-i18next', () => ({
-    useTranslation: () => ({
-        t: (key: string) => {
-            const map: Record<string, string> = {
-                'schedule.taken': 'Taken',
-                'schedule.pending': 'Pending',
-            }
-            return map[key] ?? key
-        },
-    }),
-}))
-
-const { mockToggleDoseTaken, mockRemoveDose } = vi.hoisted(() => ({
-    mockToggleDoseTaken: vi.fn(),
-    mockRemoveDose: vi.fn(),
-}))
-
-// Mock the store
-vi.mock('../store/useScheduleStore', () => ({
-    useScheduleStore: vi.fn((selector) => {
-        const state = {
-            use24h: false,
-            language: 'en',
-            toggleDoseTaken: mockToggleDoseTaken,
-            removeDose: mockRemoveDose,
-        }
-        return selector ? selector(state) : state
-    }),
-}))
+const medications = buildMedications({ name: 'Amoxicillin' }, { name: 'Ibuprofen' })
+const [pending] = medications[1].doses
+const props = { dose: pending, medicationId: 'med-2', medicationName: 'Ibuprofen', totalDoses: 3, isMissed: false }
 
 describe('DoseRow', () => {
-    const pendingDose: Dose = {
-        id: 'dose-1',
-        number: 1,
-        dateTime: new Date(2024, 0, 15, 8, 0, 0),
-        taken: false,
-    }
+    beforeEach(() => resetSchedule({ medications }))
 
-    const takenDose: Dose = {
-        id: 'dose-2',
-        number: 2,
-        dateTime: new Date(2024, 0, 15, 16, 0, 0),
-        taken: true,
-    }
+    it('should show the time, the position and the medication only when asked', () => {
+        const { rerender } = render(<ul><DoseRow {...props} /></ul>)
+        expect(screen.getByRole('checkbox', { name: /08:00 AM.*Dose 1 of 3/ })).not.toBeChecked()
+        expect(screen.queryByText('Ibuprofen')).not.toBeInTheDocument()
 
-    it('should render pending dose', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
-        expect(screen.getByText('Pending')).toBeInTheDocument()
-        expect(screen.getByText('01')).toBeInTheDocument()
+        rerender(<ul><DoseRow {...props} colorClass="bg-red-500" /></ul>)
+        expect(screen.getByRole('checkbox', { name: /08:00 AM.*Ibuprofen/ })).toBeInTheDocument()
     })
 
-    it('should render taken dose', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={takenDose} index={1} />)
+    it('should tell apart taken and missed doses', () => {
+        const { rerender } = render(<ul><DoseRow {...props} isMissed /></ul>)
+        expect(screen.getByText('Not marked')).toBeInTheDocument()
+
+        rerender(<ul><DoseRow {...props} dose={{ ...pending, taken: true }} /></ul>)
+        expect(screen.getByRole('checkbox')).toBeChecked()
         expect(screen.getByText('Taken')).toBeInTheDocument()
-        expect(screen.getByText('02')).toBeInTheDocument()
+        expect(screen.queryByText('Not marked')).not.toBeInTheDocument()
     })
 
-    it('should have checkbox reflecting taken status', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={takenDose} index={0} />)
-        const checkbox = screen.getByTestId('dose-checkbox-med-2-2')
-        expect(checkbox).toBeChecked()
+    it('should mark the dose when any part of the row is clicked', () => {
+        render(<ul><DoseRow {...props} /></ul>)
+        fireEvent.click(screen.getByText('08:00 AM'))
+        const [first, second] = useScheduleStore.getState().medications
+        expect([first.doses[0].taken, second.doses[0].taken]).toEqual([false, true])
     })
 
-    it('should have unchecked checkbox for pending dose', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
-        const checkbox = screen.getByTestId('dose-checkbox-med-2-1')
-        expect(checkbox).not.toBeChecked()
-    })
-
-    it.each([
-        [8, 'wb_sunny'],
-        [14, 'wb_twilight'],
-        [22, 'bedtime'],
-        [3, 'bedtime'],
-    ])('should show the icon for the time of day at %i:00', (hour, icon) => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={{ ...pendingDose, dateTime: new Date(2024, 0, 15, hour) }} index={0} />)
-        expect(screen.getByText(icon)).toBeInTheDocument()
-    })
-
-    it('should toggle the dose when the checkbox is clicked', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
-        fireEvent.click(screen.getByTestId('dose-checkbox-med-2-1'))
-        expect(mockToggleDoseTaken).toHaveBeenCalledWith('med-2', 'dose-1')
-    })
-
-    it('should remove the dose when the delete button is clicked', () => {
-        render(<DoseRow medicationId="med-2" medicationName="Amoxicillin" dose={pendingDose} index={0} />)
-        fireEvent.click(screen.getByRole('button', { name: 'schedule.deleteDose' }))
-        expect(mockRemoveDose).toHaveBeenCalledWith('med-2', 'dose-1')
+    it('should remove only its dose', () => {
+        render(<ul><DoseRow {...props} /></ul>)
+        fireEvent.click(screen.getByRole('button', { name: 'Delete dose 1 of Ibuprofen' }))
+        const [first, second] = useScheduleStore.getState().medications
+        expect(first.doses).toHaveLength(3)
+        expect(second.doses.map(({ id }) => id)).toEqual(['dose-2', 'dose-3'])
     })
 })

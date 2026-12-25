@@ -4,32 +4,27 @@ import './index.css'
 import Navbar from './components/Navbar'
 import ConfigPanel from './components/ConfigPanel'
 import { ScheduleTable } from './components/ScheduleTable'
-import BackgroundDecoration from './components/BackgroundDecoration'
 import { useScheduleStore } from './store/useScheduleStore'
 
 export default function App() {
   const theme = useScheduleStore((s) => s.theme)
+  const language = useScheduleStore((s) => s.language)
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
 
-  return (
-    <div
-      className={`bg-background-light dark:bg-background-dark text-text-primary-light dark:text-text-primary-dark font-display min-h-screen flex flex-col antialiased transition-colors duration-300`}
-    >
-      <Navbar />
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
 
-      <main className="flex-grow p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+  return (
+    <div className="min-h-screen">
+      <Navbar />
+      <main className="mx-auto grid max-w-7xl gap-4 p-3 sm:p-6 lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-6">
         <ConfigPanel />
         <ScheduleTable />
       </main>
-
-      <BackgroundDecoration />
     </div>
   )
 }

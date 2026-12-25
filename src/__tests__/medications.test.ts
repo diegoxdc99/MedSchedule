@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { addDose, createMedication, getTimeline, removeDose, toggleDose, updateMedication } from '../utils/medications'
+import { addDose, createMedication, getNextDose, getTimeline, groupByDay, removeDose, toggleDose, updateMedication } from '../utils/medications'
 import { buildMedications, scheduleInput } from '../test/schedule'
 
 describe('medications', () => {
@@ -47,5 +47,32 @@ describe('medications', () => {
     it('should add a dose after all of them were removed', () => {
         const [medication] = buildMedications({ name: 'A', durationValue: 1 })
         expect(addDose(removeDose(medication, 'dose-1')).doses).toHaveLength(1)
+    })
+
+    it('should group doses by local day', () => {
+        const days = groupByDay(getTimeline(buildMedications({ name: 'A', durationValue: 4 })))
+        // 8:00 and 16:00, then midnight belongs to the next day
+        expect(days.map(({ date, entries }) => [date.getDate(), entries.length])).toEqual([[15, 2], [16, 2]])
+    })
+
+    describe('next dose', () => {
+        const [medication] = buildMedications({ name: 'A' })
+        const nextAt = (hours: number, minutes: number, source = medication) => {
+            const { next, missed } = getNextDose(getTimeline([source]), new Date(2024, 0, 15, hours, minutes))
+            return [next?.dose.id, missed.length]
+        }
+
+        it.each([
+            [7, 0, 'dose-1', 0],
+            [9, 0, 'dose-1', 0],
+            [9, 1, 'dose-2', 1],
+            [30, 0, undefined, 3],
+        ])('should allow one hour of delay at %i:%i', (hours, minutes, id, missed) => {
+            expect(nextAt(hours, minutes)).toEqual([id, missed])
+        })
+
+        it('should skip the taken doses', () => {
+            expect(nextAt(7, 0, toggleDose(medication, 'dose-1'))).toEqual(['dose-2', 0])
+        })
     })
 })

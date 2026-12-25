@@ -14,3 +14,12 @@ Object.defineProperty(window, 'matchMedia', {
         dispatchEvent: () => false,
     }),
 })
+
+// jsdom has no modal dialogs. This only opens and closes them; the browser also traps the focus.
+HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+}

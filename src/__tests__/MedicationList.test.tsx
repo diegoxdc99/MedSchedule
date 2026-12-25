@@ -14,8 +14,23 @@ describe('MedicationList', () => {
 
     it('should show the frequency and progress of each medication', () => {
         render(<MedicationList medications={medications} />)
-        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours · 1/3 taken')
-        expect(screen.getByTestId('medication-med-2')).toHaveTextContent('Every 1 hour · 0/3 taken')
+        expect(screen.getByTestId('medication-med-1')).toHaveTextContent('Every 8 hours, 1 of 3 taken')
+        expect(screen.getByTestId('medication-med-2')).toHaveTextContent('Every hour, 0 of 3 taken')
+    })
+
+    it('should draw the same kind of bar whatever the number of doses', () => {
+        const [long] = buildMedications({ name: 'Long', durationValue: 60 })
+        const { container } = render(<MedicationList medications={[medications[0], toggleDose(long, 'dose-1')]} />)
+        const bars = container.querySelectorAll<HTMLElement>('[style*="width"]')
+
+        expect(bars).toHaveLength(2)
+        expect(parseFloat(bars[0].style.width)).toBeCloseTo(100 / 3)
+        expect(parseFloat(bars[1].style.width)).toBeCloseTo(100 / 60)
+    })
+
+    it('should draw an empty bar when every dose was deleted', () => {
+        const { container } = render(<MedicationList medications={[{ ...first, doses: [] }]} />)
+        expect(container.querySelector('[style*="width"]')).toHaveStyle({ width: '0%' })
     })
 
     it('should start editing a medication', () => {

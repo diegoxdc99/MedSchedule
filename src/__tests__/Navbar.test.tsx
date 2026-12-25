@@ -57,10 +57,9 @@ describe('Navbar', () => {
         }
     })
 
-    it('should render logo and title', () => {
+    it('should render the title', () => {
         render(<Navbar />)
-        expect(screen.getByText('MedSchedule')).toBeInTheDocument()
-        expect(screen.getByText('Pro')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'MedSchedule' })).toBeInTheDocument()
     })
 
     it('should render language toggle buttons', () => {
@@ -82,17 +81,13 @@ describe('Navbar', () => {
         expect(screen.getByTestId('lang-es')).toHaveAttribute('aria-pressed', 'false')
     })
 
-    it('should render time format toggle', () => {
+    it('should change the time format', () => {
         render(<Navbar />)
-        expect(screen.getByTestId('time-toggle')).toBeInTheDocument()
-        expect(screen.getByText('12h')).toBeInTheDocument()
-        expect(screen.getByText('24h')).toBeInTheDocument()
-    })
-
-    it('should call setUse24h when time toggle clicked', () => {
-        render(<Navbar />)
-        fireEvent.click(screen.getByTestId('time-toggle'))
+        expect(screen.getByTestId('time-12h')).toHaveAttribute('aria-pressed', 'true')
+        fireEvent.click(screen.getByTestId('time-24h'))
         expect(mockSetUse24h).toHaveBeenCalledWith(true)
+        fireEvent.click(screen.getByTestId('time-12h'))
+        expect(mockSetUse24h).toHaveBeenLastCalledWith(false)
     })
 
     it('should render theme toggle', () => {

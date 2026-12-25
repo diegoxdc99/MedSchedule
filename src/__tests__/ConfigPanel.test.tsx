@@ -16,12 +16,12 @@ describe('ConfigPanel', () => {
 
     it('should show the stored values', () => {
         render(<ConfigPanel />)
-        expect(screen.getByLabelText('Medication Name')).toHaveValue('Amoxicillin')
-        expect(screen.getByLabelText(/Patient Name/)).toHaveValue('John')
-        expect(screen.getByLabelText('Start Date')).toHaveValue('2024-01-15')
-        expect(screen.getByLabelText('Start Time')).toHaveValue('08:00')
-        expect(screen.getByLabelText('Repeat Every')).toHaveValue(8)
-        expect(screen.getByLabelText('Doses total')).toHaveValue(3)
+        expect(screen.getByLabelText('Medication')).toHaveValue('Amoxicillin')
+        expect(screen.getByLabelText(/Patient/)).toHaveValue('John')
+        expect(screen.getByLabelText('First day')).toHaveValue('2024-01-15')
+        expect(screen.getByLabelText('First dose')).toHaveValue('08:00')
+        expect(screen.getByLabelText('Every how many hours')).toHaveValue(8)
+        expect(screen.getByLabelText('For how long')).toHaveValue(3)
     })
 
     it.each([
@@ -41,22 +41,51 @@ describe('ConfigPanel', () => {
         render(<ConfigPanel />)
         fireEvent.click(screen.getByTestId('duration-days'))
         expect(store().durationType).toBe('days')
-        expect(screen.getByLabelText('Days total')).toBeInTheDocument()
+        expect(screen.getByTestId('duration-days')).toHaveAttribute('aria-pressed', 'true')
 
         fireEvent.click(screen.getByTestId('duration-quantity'))
         expect(store().durationType).toBe('quantity')
     })
 
+    it('should set a common interval', () => {
+        render(<ConfigPanel />)
+        fireEvent.click(screen.getByRole('button', { name: 'Every 12 hours' }))
+        expect(store().intervalHours).toBe(12)
+        expect(screen.getByTestId('interval-12')).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('should fold on small screens once there is a schedule', () => {
+        render(<ConfigPanel />)
+        expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()
+        submit()
+
+        const open = () => fireEvent.click(screen.getByTestId('open-form'))
+        open()
+        expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Medication')).toHaveFocus()
+
+        fireEvent.click(screen.getByTestId('cancel-edit'))
+        expect(screen.getByTestId('open-form')).toHaveFocus()
+
+        open()
+        change('medication-name', 'Ibuprofen')
+        submit()
+        expect(screen.getByTestId('open-form')).toHaveFocus()
+
+        act(() => store().editMedication('med-1'))
+        expect(screen.queryByTestId('open-form')).not.toBeInTheDocument()
+    })
+
     it('should show the estimated end', () => {
         render(<ConfigPanel />)
-        expect(screen.getByText('Jan 16, 12:00 AM')).toBeInTheDocument()
+        expect(screen.getByText('The last dose is on Jan 16, 12:00 AM')).toBeInTheDocument()
     })
 
     it('should add several medications', () => {
         render(<ConfigPanel />)
-        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Generate Schedule')
+        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Create schedule')
         submit()
-        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Add to Schedule')
+        expect(screen.getByTestId('generate-btn')).toHaveTextContent('Add to schedule')
         expect(screen.getByTestId('medication-name')).toHaveValue('')
 
         change('medication-name', 'Ibuprofen')
@@ -91,8 +120,8 @@ describe('ConfigPanel', () => {
 
         it('should focus the form and offer to cancel', () => {
             render(<ConfigPanel />)
-            expect(screen.getByLabelText('Medication Name')).toHaveFocus()
-            expect(screen.getByTestId('generate-btn')).toHaveTextContent('Save Changes')
+            expect(screen.getByLabelText('Medication')).toHaveFocus()
+            expect(screen.getByTestId('generate-btn')).toHaveTextContent('Save changes')
 
             fireEvent.click(screen.getByTestId('cancel-edit'))
             expect(store().editingId).toBeNull()
@@ -147,7 +176,7 @@ describe('ConfigPanel', () => {
             submit()
 
             expect(store().medications).toEqual([])
-            const name = screen.getByLabelText('Medication Name')
+            const name = screen.getByLabelText('Medication')
             expect(name).toHaveFocus()
             expect(name).toBeInvalid()
             expect(name).toHaveAccessibleDescription('Please enter the medication name.')
@@ -206,7 +235,7 @@ describe('ConfigPanel', () => {
         ])('should hide the estimated end with %o', (values) => {
             useScheduleStore.setState(values)
             render(<ConfigPanel />)
-            expect(screen.queryByText(/Estimated End/)).not.toBeInTheDocument()
+            expect(screen.queryByText(/The last dose is on/)).not.toBeInTheDocument()
         })
 
         it('should keep emptied number fields empty', () => {
