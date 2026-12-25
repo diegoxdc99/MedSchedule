@@ -1,3 +1,9 @@
+# [1.3.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.2.0...v1.3.0) (2026-12-25)
+
+### Features
+
+* **ui:** show the language switch on mobile ([#9](https://github.com/diegoxdc99/MedSchedule/issues/9)) ([6c4204e](https://github.com/diegoxdc99/MedSchedule/commit/6c4204efb038082d02df185f5115c851ef816ddd))
+
 # [1.2.0](https://github.com/diegoxdc99/MedSchedule/compare/v1.1.2...v1.2.0) (2026-12-25)
 
 ### Bug Fixes
